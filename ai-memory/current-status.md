@@ -1,52 +1,83 @@
 # Current status
 
-Last verified: 2026-12-05T21:05:00Z
-HEAD: ef4cebad8811a46f9869e9cf1a4177ec894c2b41
+Last verified: 2026-12-05T21:30:00Z
+Last verified code HEAD: 0e5875966171b273aa51a662834769718bc070a3
 Branch: main
+
+The commit that writes this file changes only `ai-memory/` files. If
+`git log -1` shows a later commit that touches anything outside `ai-memory/`,
+this file is stale: re-verify before trusting it.
 
 ## Repository state
 
-GitHub authentication verified as `mazarqabr-cloud`. Write access confirmed by this and previous commits.
+GitHub authentication verified as `mazarqabr-cloud`. Write access confirmed by
+this and previous commits.
 
 The main branch holds:
 - Monorepo with workspaces `packages/contracts`, `apps/api`, `apps/web`.
-- NestJS API with auth, location, matching, calls, reporting, moderation, admin and AI gateway modules; database migrations; integration spec.
+- NestJS API with auth, location, matching, calls, reporting, moderation, admin
+  and AI gateway modules; database migrations; integration spec.
 - Next.js web app with i18n, RTL, encrypted recording engine, call engine and PWA.
-- Agent memory system: scripts, schema, validator, CLI, briefing generator, separation check and unit tests.
+- Agent memory system: scripts, schema, validator, CLI, briefing generator,
+  separation check and unit tests.
 - Product records in `docs/product/`.
 
 ## CI status
 
 GitHub Actions, `ci.yml`. Three jobs: `app`, `web`, `memory`.
-- Run #8 on `c637582`: PASS (all three jobs).
-- Runs #9-#13: FAIL — memory job; root cause was `Authorization: Bearer <token>` being incorrectly redacted: the generic `key: value` pattern ran before the bearer pattern and left the token in place, failing the unit test.
-- Run #14 on `5eb126c`: PASS. Run #15 on `e019b1f`: PASS. First green runs since #8.
-- Current HEAD `ef4ceb...` is queued in run #16. Expect pass; await before claiming.
+- Runs #1-#7: FAIL. Run #8 on `c637582`: PASS.
+- Runs #9-#13: FAIL in the memory job. Root cause: in `scripts/memory/lib.mjs`
+  the generic `key: value` redaction rule ran before the bearer rule and left
+  the token in `Authorization: Bearer <token>`. Fixed in `5eb126c`/`e019b1f`.
+- Runs #14-#24: PASS. #14 and #15 confirmed by label; #16-#24 (through
+  `0e58759`) mapped by order on the run list, not by opening each run.
+- The memory commit that wrote this file has not been checked yet. Check it.
 
 ## Tasks
 
-- BOOT-001: complete — commit `a9c3de3`.
-- REC-001: complete — `docs/product/REQUIREMENTS.md`.
-- APP-001: complete — foundation code builds and passes CI.
-- MEM-002: complete — memory unit tests pass in CI runs #14 and #15.
-- VER-001: complete — CI evidence recorded.
-- CI-FIX-001: complete — redaction ordering fixed, CI green.
-- APP-REQ-001: complete — requirement classifications reconciled with legacy evidence; legacy `project-management/` sources added.
-- HOT-001: **PENDING** — Agent A seeded the task. Agent B has not run. See `ai-memory/HANDOFF-TEST.md`.
+See `ai-memory/tasks.md` for the full table with next actions.
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001,
+  APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001.
+- Pending: EVD-001 (highest priority code task), REC-001-GAP, REC-002,
+  I18N-002, RL-001, ADM-AI-001, TEST-001, MEM-004, HOT-001.
+- Blocked: EVD-002 (on EVD-001), RT-001 and PRIV-001 (on user decisions).
 
 ## Stale record corrections
 
-- `current-status.md` previously said the next task was to implement the monorepo foundation. That work is done.
-- `tasks.md` previously showed APP-001 and MEM-002 as "in progress" and VER-001 as "pending". Corrected.
-- `docs/product/REQUIREMENTS.md` listed the full stack as CONFIRMED without noting that D2-D7 were "Proposed (pending approval)" in the legacy source. A correction section was prepended; the confirmed body is unchanged.
-- The event log had no entries covering application commits (ae8188d to c637582), CI runs, or task completions. Backfill events appended in this session.
-- `task_id: "bootstrap"` in the original event did not match `BOOT-001` in `tasks.md`; a backfill completion event closes the gap.
+- `current-status.md` previously said the next task was to implement the
+  monorepo foundation. That work is done.
+- `tasks.md` previously showed APP-001 and MEM-002 as "in progress" and VER-001
+  as "pending". Corrected.
+- `docs/product/REQUIREMENTS.md` listed the full stack as CONFIRMED without
+  noting that D2-D7 were "Proposed (pending approval)" in the legacy source. A
+  correction section was prepended; the confirmed body is unchanged.
+- The event log had no entries covering application commits (ae8188d to
+  c637582), CI runs, or task completions. Backfill events appended.
+- `task_id: "bootstrap"` in the original event did not match `BOOT-001`; a
+  backfill completion event closes the gap.
+- This file previously named HEAD `ef4ceba` and run #16 as queued. Updated to
+  `0e58759` and runs #14-#24.
 
 ## Verification limits
 
-- Job logs require sign-in and were not read. CI results are from the run-list status page only.
-- Code exists and builds in CI. No browser, device, LiveKit, database integration on a real server, or deployment test has been recorded in any session.
+- Job logs require sign-in and were not read. CI results come from the run
+  list page only.
+- AUDIT-001 is static code reading. No browser, device, LiveKit, real database
+  server or deployment test has been recorded in any session.
+- No local install or test run has been done by the lead recovery agent.
+
+## Open user decisions
+
+- PRIV-001: legal jurisdiction, minimum user age and privacy terms for
+  automatic call recording (NOT RECOVERED).
+- RT-001: polling vs `/ws/v1` WebSocket for the lobby.
+- OPEN-001: production domains and data-retention periods.
+- LiveKit self-hosted vs Cloud; hosting providers; punishment ladder; key
+  management; browser test-matrix gate; Hebrew `he`/`iw` code.
 
 ## Next task
 
-HOT-001: run Agent B using the prompt in `ai-memory/HANDOFF-TEST.md`. The prompt can be used as-is in a new conversation pointing at this repository.
+1. HOT-001: run Agent B in a new conversation using the prompt in
+   `ai-memory/HANDOFF-TEST.md`.
+2. EVD-001: replace the hand-made evidence upload signature with real AWS SigV4
+   presigning, with a unit test. Library choice is PROPOSED until approved.
