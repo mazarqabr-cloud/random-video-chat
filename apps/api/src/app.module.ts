@@ -11,6 +11,13 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { RateLimitGuard } from './common/rate-limit';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { LocationModule } from './modules/location/location.module';
+import { MatchingModule } from './modules/matching/matching.module';
+import { CallsModule } from './modules/calls/calls.module';
+import { ReportingModule } from './modules/reporting/reporting.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { AiGatewayModule } from './modules/ai-gateway/ai-gateway.module';
+import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { HealthController } from './modules/health/health.controller';
 import { I18nController } from './modules/i18n/i18n.controller';
 
@@ -22,10 +29,21 @@ import { I18nController } from './modules/i18n/i18n.controller';
     JwtModule.registerAsync({
       global: true,
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => ({ secret: config.jwtSecret, signOptions: { algorithm: 'HS256' }, verifyOptions: { algorithms: ['HS256'] } }),
+      useFactory: (config: AppConfig) => ({
+        secret: config.jwtSecret,
+        signOptions: { algorithm: 'HS256' },
+        verifyOptions: { algorithms: ['HS256'] },
+      }),
     }),
+    AiGatewayModule,
     UsersModule,
     AuthModule,
+    LocationModule,
+    CallsModule,
+    MatchingModule,
+    ReportingModule,
+    AdminModule,
+    MaintenanceModule,
   ],
   controllers: [HealthController, I18nController],
   providers: [
