@@ -19,7 +19,7 @@ document changes shape so that nothing can be parsed.
 | BOOT-001 | complete | Verify empty destination and initialize it without touching legacy | Commit `a9c3de3a58c96af300e82e88f43347abfcab3643` read back through GitHub. Events `evt-20261206-backfill-boot-001`, `evt-20261205-backfill-boot-001-b` |
 | REC-001 | complete | Recover legacy requirements, branches, audit, and DB design | `docs/product/REQUIREMENTS.md`; sources reconciled with legacy `project-management/` in APP-REQ-001. Event `evt-20261205-recovery-001` |
 | APP-001 | complete | Build clean web/API/contracts/infrastructure foundation | Commits `d552a66`..`c637582`; CI run 8 on `c637582` passed (exact). Means code exists and builds/tests in CI, not runtime or deployment verification |
-| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests green in the ci memory job, latest exact confirmation run 37 on `0a98c06` |
+| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests green in the ci memory job, latest exact confirmation run 39 on `012afea` |
 | VER-001 | complete | Observe CI and record checks without overstating results | Runs 1-7 and 9-13 failed; 8 passed. Every later commit mapped to its exact run (table in `current-status.md`). Events `evt-20261206-ver-001`, `-ci-verify-002`..`-004`, `evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001` |
 | CI-FIX-001 | complete | Fix memory unit-test failure and make test selector explicit | Bearer-token redaction ordering fixed in `5eb126c` (run 14) and `e019b1f` (run 15), both exact. Directory selector hypothesis was false; correction event `evt-20261206-correction-001` appended |
 | APP-REQ-001 | complete | Reconcile requirement classifications and sources with legacy evidence | `docs/product/REQUIREMENTS.md` stack-approval correction; `decisions.md` ARC-003. Event `evt-20261205-backfill-app-req-001` |
@@ -30,7 +30,7 @@ document changes shape so that nothing can be parsed.
 | EVD-HOLD-001 | complete | Reported conversation's local recording could be deleted by the rolling archive | Fixed in `6677efc`: `apps/web/src/lib/recording/evidence-hold.ts` + test, `apps/web/src/app/reports/page.tsx`. Run 27 passed (exact) |
 | EVD-005 | complete | Failure to set the evidence hold was silently ignored | Fixed in `4a5bbbd`: `tryHoldAsEvidence()` returns held / not-found / failed; report page shows a translated `role=alert` warning; keys `report.evidenceHold.*` in en, fa, ky; 2 new unit tests. Run 29 passed (exact). fa and ky strings are agent translations, unreviewed |
 | MEM-004 | complete | Automated stale-state and handoff validation | `scripts/memory/state.mjs`, `check-state.mjs`, `state.test.mjs`, stale-state warnings in `brief.mjs`, `memory:state` step in `ci.yml`. Detects missing task events, invalid event types, unevidenced CI SHAs, stale application HEAD and contradictory handoff buckets. Runs 33 (`42bc297`), 36 (`d5dc564`) and 37 (`0a98c06`) passed all three jobs (exact). Events `evt-20261205-mem-004-complete`, `evt-20261205-ci-exact-closure-002` |
-| MEM-005 | complete | State check fails loudly instead of silently losing coverage | `structuralProblems()` and `tasksMissingFromStatus()` in `state.mjs`, wired into `check-state.mjs`; 4 new tests in `state.test.mjs`. Event `evt-20261205-mem-005-complete`. CI of the commit that added it must be confirmed on its run page (Exact next action step 1) |
+| MEM-005 | complete | State check fails loudly instead of silently losing coverage | `structuralProblems()` and `tasksMissingFromStatus()` in `state.mjs`, wired into `check-state.mjs`; 4 new tests in `state.test.mjs` (13 total). Commit `012afea`, run 39 passed all three jobs (exact). Events `evt-20261205-mem-005-complete`, `evt-20261205-mem-005-ci-verified` |
 | EVD-002 | blocked | Report flow calls `completeEvidence` without uploading the recording (placeholder) | Blocked on user decision D-D (evidence encryption and moderator access; media format and max size are NOT RECOVERED). Event `evt-20261206-evd-002-blocked`. After the decision: PUT the blob to the presigned URL before `completeEvidence`, web unit test with mocked fetch |
 | EVD-003 | pending | Presigned PUT cannot enforce maximum upload size | Max size is NOT RECOVERED. Next action after D-D: presigned POST with `content-length-range`, or check object size in `completeEvidence` (HEAD request). Files: `apps/api/src/modules/evidence/` |
 | EVD-004 | pending | Local evidence hold is never released after the report is resolved | Next action: define release trigger (report resolved and evidence uploaded, or retention expired); needs EVD-002 and OPEN-001 retention periods. Files: `evidence-hold.ts`, reports page |
@@ -43,7 +43,7 @@ document changes shape so that nothing can be parsed.
 | TEST-001 | pending | No tests for call/lobby pages or LiveKit grant; no browser/device/deploy tests | Evidence-service tests added in EVD-001; evidence-hold tests in EVD-HOLD-001 and EVD-005. Next action: passphrase-storage regression test for SEC-WEB-001, LiveKit grant unit test |
 | PRIV-001 | blocked | Automatic call recording while jurisdiction, minimum age and privacy terms are NOT RECOVERED | Blocked on user decision. Record only; do not change behaviour without the user |
 | HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | Agent A seeded HOT-001-TASK. Agent B must run in a separate conversation; exact prompt in `ai-memory/HANDOFF-TEST.md`. PREPARED, NOT PASSED. No session so far has been free of predecessor context |
-| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on run 37. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
+| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on runs 37 to 39. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
 
 ## Exact next action
 
@@ -51,11 +51,12 @@ Do these in order. Each needs a test and a CI run checked through its own run
 page or `/commit/<sha>/checks` before it may be called complete.
 
 1. Open `https://github.com/mazarqabr-cloud/random-video-chat/commit/<latest main sha>/checks`
-   and confirm the `memory`, `app` and `web` jobs succeeded. This confirms
-   MEM-005, whose tests have only ever run in CI. If the memory job failed,
-   read the step named "state consistency" first: it fails when this table and
-   `current-status.md` disagree, when a row marked complete has no
-   `task.completed` event, or when either document can no longer be parsed.
+   and confirm the `memory`, `app` and `web` jobs succeeded. The last commit
+   recorded as verified is `012afea` (run 39); anything newer is unverified
+   until you check it. If the memory job failed, read the step named
+   "Validate memory, separation, state and handoff": the state check fails when
+   this table and `current-status.md` disagree, when a row marked complete has
+   no `task.completed` event, or when either document can no longer be parsed.
    Fix the record, do not weaken the check.
 2. HOT-001: the user runs Agent B in a brand-new conversation using only the
    prompt in `ai-memory/HANDOFF-TEST.md`. A same-session simulation does not

@@ -1,8 +1,8 @@
 # Current status
 
-Last verified: 2026-12-05T23:20:00Z
+Last verified: 2026-12-05T23:30:00Z
 Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
-Last CI-verified commit: 0a98c069bb2d267d4acc0974109d0583e108d9d3 (run #37, app, web and memory pass)
+Last CI-verified commit: 012afeaa7f9d7a82deb688641465edcb3484f2a5 (run #39, app, web and memory pass)
 Branch: main
 
 The commit that writes this file changes only `ai-memory/`, `scripts/memory/`,
@@ -44,8 +44,8 @@ GitHub Actions, `ci.yml`. Three jobs: `app`, `web`, `memory`.
 Every commit-to-run association below was read from that run's own page
 (`/actions/runs/<id>`) or the commit's checks page (`/commit/<sha>/checks`),
 both of which name the commit. None is inferred from run-list order. See events
-`evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001` and
-`evt-20261205-ci-exact-closure-002`.
+`evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001`,
+`evt-20261205-ci-exact-closure-002` and `evt-20261205-mem-005-ci-verified`.
 
 | Commit | Run | Result |
 |---|---|---|
@@ -66,6 +66,8 @@ both of which name the commit. None is inferred from run-list order. See events
 | `540919a` | 35 | FAIL in the memory job, expected (same) |
 | `d5dc564` | 36 | pass, all three jobs |
 | `0a98c06` | 37 | pass, all three jobs |
+| `12c986d` | 38 | pass |
+| `012afea` (MEM-005) | 39 | pass, all three jobs |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
@@ -128,6 +130,8 @@ Append corrections here; do not delete earlier ones.
   job on `0a98c06`. Both gaps are closed: every one of those commits now has
   an exact run number in the table above, and run 37 on `0a98c06` passed all
   three jobs.
+- 2026-12-05: MEM-005 was recorded as awaiting CI confirmation. Run 39 on
+  `012afea` passed all three jobs; the row in `tasks.md` is updated.
 
 ## Verification limits
 
@@ -148,6 +152,8 @@ Append corrections here; do not delete earlier ones.
 - All three CI jobs emit a Node.js 20 deprecation warning for
   `actions/checkout@v4` and `actions/setup-node@v4` (CI-MAINT-001). Warning
   only; not a failure.
+- The commit that writes this file cannot record its own CI result. Confirm it
+  on its run page before trusting the "Last CI-verified commit" line as current.
 
 ## Open user decisions
 
@@ -164,8 +170,8 @@ Append corrections here; do not delete earlier ones.
 ## Next task
 
 The authoritative list is the "Exact next action" section of
-`ai-memory/tasks.md`. In short: confirm the CI run of the latest commit through
-its own run or checks page, then run HOT-001 Agent B in a genuinely separate
-conversation, then the unblocked lead track (I18N-002, REC-002, ADM-AI-001
-verification, TEST-001), and ask the user to decide D-D, PRIV-001, RT-001 and
+`ai-memory/tasks.md`. In short: confirm the CI run of the latest commit on its
+own run page, then run HOT-001 Agent B in a genuinely separate conversation,
+then the unblocked lead track (I18N-002, REC-002, ADM-AI-001 verification,
+TEST-001, CI-MAINT-001), and ask the user to decide D-D, PRIV-001, RT-001 and
 OPEN-001.
