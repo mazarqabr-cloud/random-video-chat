@@ -1,8 +1,8 @@
 # Current status
 
-Last verified: 2026-12-05T22:50:00Z
+Last verified: 2026-12-05T23:20:00Z
 Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
-Last CI-verified commit: 2543fff2d5e350911a4bb1fc8ffa0f78aa8c575e (memory job, pass)
+Last CI-verified commit: 0a98c069bb2d267d4acc0974109d0583e108d9d3 (run #37, app, web and memory pass)
 Branch: main
 
 The commit that writes this file changes only `ai-memory/`, `scripts/memory/`,
@@ -18,7 +18,8 @@ is stale: re-verify before trusting this file. `npm run memory:state` and
 3. `ai-memory/tasks.md` (what to do next, with exact next actions).
 4. `ai-memory/decisions.md` (why things are the way they are).
 5. `docs/product/REQUIREMENTS.md` (what the product must do).
-6. Event history: `ai-memory/events/*.jsonl`, append-only, newest file last.
+6. Event history: `ai-memory/events/*.jsonl`, append-only. Files are read in
+   name order; several share a date, so read all of them.
 
 Run `npm run memory:brief` for a generated briefing with stale-state warnings.
 
@@ -33,47 +34,60 @@ The main branch holds:
   moderation, admin and AI gateway modules; database migrations; integration spec.
 - Next.js web app with i18n, RTL, encrypted recording engine, call engine and PWA.
 - Agent memory system: scripts, schema, validator, CLI, briefing generator,
-  separation check, state-consistency check and unit tests.
+  separation check, state-consistency check with structural guards, and unit tests.
 - Product records in `docs/product/`.
 
 ## CI status
 
 GitHub Actions, `ci.yml`. Three jobs: `app`, `web`, `memory`.
 
-Commit-to-run associations below were read from each commit's own checks page
-(`/commit/<sha>/checks`), not inferred from the order of the run list. Earlier
-records that say "inferred from order" are superseded for these commits; see
-event `evt-20261205-ci-exact-001`.
+Every commit-to-run association below was read from that run's own page
+(`/actions/runs/<id>`) or the commit's checks page (`/commit/<sha>/checks`),
+both of which name the commit. None is inferred from run-list order. See events
+`evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001` and
+`evt-20261205-ci-exact-closure-002`.
 
 | Commit | Run | Result |
 |---|---|---|
-| `c637582` | 8 | pass (first green run) |
+| `c637582` (APP-001) | 8 | pass (first green run) |
+| `5eb126c` | 14 | pass, all three jobs |
+| `e019b1f` (CI-FIX-001) | 15 | pass, all three jobs |
+| `24313c9` (MEM-003) | 23 | pass, all three jobs |
+| `0e58759` (SEC-WEB-001) | 24 | pass, all three jobs |
+| `d1e6d3f` (EVD-001) | 26 | pass, all three jobs |
+| `6677efc` (EVD-HOLD-001) | 27 | pass, all three jobs |
+| `ded8a00` | 28 | pass |
 | `4a5bbbd` (EVD-005) | 29 | pass, all three jobs |
 | `56f0a05` | 30 | FAIL in the memory job, expected |
 | `375de28` | 31 | pass, all three jobs |
-| `2543fff` | 32 | pass (memory job confirmed on the commit checks page) |
+| `2543fff` | 32 | pass (memory job) |
+| `42bc297` (MEM-004) | 33 | pass, all three jobs |
+| `5b7464d` | 34 | FAIL in the memory job, expected (new state check caught a mid-sync record) |
+| `540919a` | 35 | FAIL in the memory job, expected (same) |
+| `d5dc564` | 36 | pass, all three jobs |
+| `0a98c06` | 37 | pass, all three jobs |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
 redaction rule ran before the bearer rule and left the token in
-`Authorization: Bearer <token>`; fixed in `5eb126c` and `e019b1f`. The runs
-covering `5eb126c` through `ded8a00` are recorded as passing, but their
-commit-to-run mapping was inferred from order and has not been re-checked
-per commit. Treat those as pass-with-weaker-evidence.
+`Authorization: Bearer <token>`; fixed in `5eb126c` and `e019b1f`.
 
-The run 30 failure is not a regression. `56f0a05` wrote an event with type
-`handoff.checkpoint`, which is not in the enum in
-`ai-memory/schemas/event.schema.json`, so `validate.mjs` correctly rejected it.
-`375de28` corrected the type and run 31 is green. See events
-`evt-20261206-correction-002` and `evt-20261205-ci-exact-001`.
+The expected failures are not regressions. Run 30: `56f0a05` wrote an event
+with type `handoff.checkpoint`, which is not in the enum in
+`ai-memory/schemas/event.schema.json`; `375de28` corrected it. Runs 34 and 35:
+the state check added by MEM-004 found records that were still mid-sync in
+those commits; the records were fixed, not the check, and run 36 is green.
+Run numbers 34 to 36 follow from the run pages listed in
+`evt-20261205-mission-ci-final-001`.
 
 ## Tasks
 
 See `ai-memory/tasks.md` for the full table with next actions. These three
-lists must agree with that table; `npm run memory:state` fails if they do not.
+lists must agree with that table; `npm run memory:state` fails if they do not,
+or if a task in the table is missing from all three.
 
-- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004.
-- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, HOT-001.
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005.
+- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, HOT-001, CI-MAINT-001.
 - Blocked on user decisions: EVD-002, RT-001, PRIV-001.
 
 ## Stale record corrections
@@ -109,22 +123,31 @@ Append corrections here; do not delete earlier ones.
 - 2026-12-05: MEM-004 was completed and marked complete in `tasks.md` while
   this file still listed it as pending. The new state check caught the
   contradiction; this file was corrected rather than the check relaxed.
+- 2026-12-05: this file said the runs covering `5eb126c` through `ded8a00`
+  were order-inferred, and the final mission event confirmed only the `app`
+  job on `0a98c06`. Both gaps are closed: every one of those commits now has
+  an exact run number in the table above, and run 37 on `0a98c06` passed all
+  three jobs.
 
 ## Verification limits
 
 - Job logs require sign-in and were not read. Job-level pass/fail comes from
-  the per-commit checks pages, which do name the commit; step-level output was
-  not read.
-- The runs covering `5eb126c` through `ded8a00` are still order-inferred.
+  run pages and commit checks pages, which name the commit; step-level output
+  was not read.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
 - No agent has run the test suites locally. All test evidence comes from
-  GitHub Actions. The MEM-004 unit tests were written in a session with no
-  Node runtime; their only execution is the CI memory job.
+  GitHub Actions. The MEM-004 and MEM-005 unit tests were written in sessions
+  with no Node runtime; their only execution is the CI memory job.
 - The fa and ky strings added for EVD-005 are agent translations and have not
   been reviewed by a native speaker.
 - HOT-001 has not been run. No session so far has been free of predecessor
   context, so none may claim to be the independent Agent B.
+- `unevidencedCiRefs` confirms a cited SHA appears in some event; it does not
+  confirm the cited run number is correct. Run numbers are checked by hand.
+- All three CI jobs emit a Node.js 20 deprecation warning for
+  `actions/checkout@v4` and `actions/setup-node@v4` (CI-MAINT-001). Warning
+  only; not a failure.
 
 ## Open user decisions
 
@@ -142,7 +165,7 @@ Append corrections here; do not delete earlier ones.
 
 The authoritative list is the "Exact next action" section of
 `ai-memory/tasks.md`. In short: confirm the CI run of the latest commit through
-its own checks page, then run HOT-001 Agent B in a genuinely separate
+its own run or checks page, then run HOT-001 Agent B in a genuinely separate
 conversation, then the unblocked lead track (I18N-002, REC-002, ADM-AI-001
 verification, TEST-001), and ask the user to decide D-D, PRIV-001, RT-001 and
 OPEN-001.

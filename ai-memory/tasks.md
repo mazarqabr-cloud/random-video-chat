@@ -3,31 +3,34 @@
 State is reconciled against actual repository and GitHub Actions evidence, not
 against the presence of files. "complete" requires committed evidence; CI claims
 require an observed green Actions run tied to a specific commit through that
-commit's checks page.
+run's own page or the commit's checks page, never through run-list position.
 
 Status labels for requirements follow AGENTS.md (CONFIRMED, IMPLEMENTED,
 PROPOSED, UNDECIDED, NOT RECOVERED). Severity in the audit rows below is agent
 judgement (PROPOSED), not a user decision.
 
 `npm run memory:state` fails if any row marked complete here has no
-`task.completed` event, or if this table contradicts `current-status.md`.
+`task.completed` event, if this table contradicts `current-status.md`, if a
+row here is missing from every list in `current-status.md`, or if either
+document changes shape so that nothing can be parsed.
 
 | ID | State | Summary | Evidence/continuation |
 |---|---|---|---|
 | BOOT-001 | complete | Verify empty destination and initialize it without touching legacy | Commit `a9c3de3a58c96af300e82e88f43347abfcab3643` read back through GitHub. Events `evt-20261206-backfill-boot-001`, `evt-20261205-backfill-boot-001-b` |
 | REC-001 | complete | Recover legacy requirements, branches, audit, and DB design | `docs/product/REQUIREMENTS.md`; sources reconciled with legacy `project-management/` in APP-REQ-001. Event `evt-20261205-recovery-001` |
-| APP-001 | complete | Build clean web/API/contracts/infrastructure foundation | Commits `d552a66`..`c637582`; CI run 8 on `c637582` passed (exact, checks page). Means code exists and builds/tests in CI, not runtime or deployment verification |
-| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests green in the ci memory job, latest exact confirmation run 31 on `375de28` |
-| VER-001 | complete | Observe CI and record checks without overstating results | Runs 1-7 and 9-13 failed; 8 passed. Exact per-commit results for `4a5bbbd` (29), `56f0a05` (30, fail), `375de28` (31), `2543fff`. Events `evt-20261206-ver-001`, `-ci-verify-002`..`-004`, `evt-20261205-ci-exact-001` |
-| CI-FIX-001 | complete | Fix memory unit-test failure and make test selector explicit | Bearer-token redaction ordering fixed in `e019b1f`. Directory selector hypothesis was false; correction event `evt-20261206-correction-001` appended |
+| APP-001 | complete | Build clean web/API/contracts/infrastructure foundation | Commits `d552a66`..`c637582`; CI run 8 on `c637582` passed (exact). Means code exists and builds/tests in CI, not runtime or deployment verification |
+| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests green in the ci memory job, latest exact confirmation run 37 on `0a98c06` |
+| VER-001 | complete | Observe CI and record checks without overstating results | Runs 1-7 and 9-13 failed; 8 passed. Every later commit mapped to its exact run (table in `current-status.md`). Events `evt-20261206-ver-001`, `-ci-verify-002`..`-004`, `evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001` |
+| CI-FIX-001 | complete | Fix memory unit-test failure and make test selector explicit | Bearer-token redaction ordering fixed in `5eb126c` (run 14) and `e019b1f` (run 15), both exact. Directory selector hypothesis was false; correction event `evt-20261206-correction-001` appended |
 | APP-REQ-001 | complete | Reconcile requirement classifications and sources with legacy evidence | `docs/product/REQUIREMENTS.md` stack-approval correction; `decisions.md` ARC-003. Event `evt-20261205-backfill-app-req-001` |
-| MEM-003 | complete | Separation check fails on missing `apps/`/`packages/` or zero files scanned; scans Docker/deploy config | Commit `24313c9`. Event `evt-20261205-backfill-mem-003`. Dedicated unit tests delivered under MEM-004 |
+| MEM-003 | complete | Separation check fails on missing `apps/`/`packages/` or zero files scanned; scans Docker/deploy config | Commit `24313c9`, run 23 (exact). Event `evt-20261205-backfill-mem-003`. Dedicated unit tests delivered under MEM-004 |
 | AUDIT-001 | complete | Static code audit of apps/api, apps/web, packages/contracts against confirmed requirements | Event `evt-20261206-audit-001` holds the findings; `evt-20261205-backfill-audit-001` closes it under a completion event. Static reading only, not runtime-verified |
-| SEC-WEB-001 | complete | Recording passphrase was stored in `sessionStorage` | Fixed in `0e58759` (`apps/web/src/app/call/[id]/page.tsx`). CI for that commit is order-inferred, not re-checked per commit. Regression test still missing (TEST-001) |
-| EVD-001 | complete | Evidence upload URL used a hand-made signature, not AWS SigV4 | Fixed in `d1e6d3f`: `apps/api/src/modules/evidence/s3-presign.ts` (node:crypto, no new dependency), `evidence.service.ts`, S3 env validation. Tests: `s3-presign.spec.ts` (AWS docs vector), `evidence.service.spec.ts`, `env.validation.spec.ts`. CI order-inferred. Not tested against a real bucket |
-| EVD-HOLD-001 | complete | Reported conversation's local recording could be deleted by the rolling archive | Fixed in `6677efc`: `apps/web/src/lib/recording/evidence-hold.ts` + test, `apps/web/src/app/reports/page.tsx`. CI order-inferred |
-| EVD-005 | complete | Failure to set the evidence hold was silently ignored | Fixed in `4a5bbbd`: `tryHoldAsEvidence()` returns held / not-found / failed; report page shows a translated `role=alert` warning; keys `report.evidenceHold.*` in en, fa, ky; 2 new unit tests. CI run 29 on `4a5bbbd` passed, verified on the commit checks page. fa and ky strings are agent translations, unreviewed |
-| MEM-004 | complete | Automated stale-state and handoff validation | `scripts/memory/state.mjs`, `check-state.mjs`, `state.test.mjs` (9 tests), stale-state warnings in `brief.mjs`, `memory:state` step in `ci.yml`. Detects missing task events, invalid event types, unevidenced CI SHAs, stale application HEAD and contradictory handoff buckets. Event `evt-20261205-mem-004-complete`. Verify the ci run of the final commit before trusting this row |
+| SEC-WEB-001 | complete | Recording passphrase was stored in `sessionStorage` | Fixed in `0e58759` (`apps/web/src/app/call/[id]/page.tsx`), run 24 passed (exact). Regression test still missing (TEST-001) |
+| EVD-001 | complete | Evidence upload URL used a hand-made signature, not AWS SigV4 | Fixed in `d1e6d3f`: `apps/api/src/modules/evidence/s3-presign.ts` (node:crypto, no new dependency), `evidence.service.ts`, S3 env validation. Tests: `s3-presign.spec.ts` (AWS docs vector), `evidence.service.spec.ts`, `env.validation.spec.ts`. Run 26 passed (exact). Not tested against a real bucket |
+| EVD-HOLD-001 | complete | Reported conversation's local recording could be deleted by the rolling archive | Fixed in `6677efc`: `apps/web/src/lib/recording/evidence-hold.ts` + test, `apps/web/src/app/reports/page.tsx`. Run 27 passed (exact) |
+| EVD-005 | complete | Failure to set the evidence hold was silently ignored | Fixed in `4a5bbbd`: `tryHoldAsEvidence()` returns held / not-found / failed; report page shows a translated `role=alert` warning; keys `report.evidenceHold.*` in en, fa, ky; 2 new unit tests. Run 29 passed (exact). fa and ky strings are agent translations, unreviewed |
+| MEM-004 | complete | Automated stale-state and handoff validation | `scripts/memory/state.mjs`, `check-state.mjs`, `state.test.mjs`, stale-state warnings in `brief.mjs`, `memory:state` step in `ci.yml`. Detects missing task events, invalid event types, unevidenced CI SHAs, stale application HEAD and contradictory handoff buckets. Runs 33 (`42bc297`), 36 (`d5dc564`) and 37 (`0a98c06`) passed all three jobs (exact). Events `evt-20261205-mem-004-complete`, `evt-20261205-ci-exact-closure-002` |
+| MEM-005 | complete | State check fails loudly instead of silently losing coverage | `structuralProblems()` and `tasksMissingFromStatus()` in `state.mjs`, wired into `check-state.mjs`; 4 new tests in `state.test.mjs`. Event `evt-20261205-mem-005-complete`. CI of the commit that added it must be confirmed on its run page (Exact next action step 1) |
 | EVD-002 | blocked | Report flow calls `completeEvidence` without uploading the recording (placeholder) | Blocked on user decision D-D (evidence encryption and moderator access; media format and max size are NOT RECOVERED). Event `evt-20261206-evd-002-blocked`. After the decision: PUT the blob to the presigned URL before `completeEvidence`, web unit test with mocked fetch |
 | EVD-003 | pending | Presigned PUT cannot enforce maximum upload size | Max size is NOT RECOVERED. Next action after D-D: presigned POST with `content-length-range`, or check object size in `completeEvidence` (HEAD request). Files: `apps/api/src/modules/evidence/` |
 | EVD-004 | pending | Local evidence hold is never released after the report is resolved | Next action: define release trigger (report resolved and evidence uploaded, or retention expired); needs EVD-002 and OPEN-001 retention periods. Files: `evidence-hold.ts`, reports page |
@@ -40,22 +43,26 @@ judgement (PROPOSED), not a user decision.
 | TEST-001 | pending | No tests for call/lobby pages or LiveKit grant; no browser/device/deploy tests | Evidence-service tests added in EVD-001; evidence-hold tests in EVD-HOLD-001 and EVD-005. Next action: passphrase-storage regression test for SEC-WEB-001, LiveKit grant unit test |
 | PRIV-001 | blocked | Automatic call recording while jurisdiction, minimum age and privacy terms are NOT RECOVERED | Blocked on user decision. Record only; do not change behaviour without the user |
 | HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | Agent A seeded HOT-001-TASK. Agent B must run in a separate conversation; exact prompt in `ai-memory/HANDOFF-TEST.md`. PREPARED, NOT PASSED. No session so far has been free of predecessor context |
+| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on run 37. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
 
 ## Exact next action
 
-Do these in order. Each needs a test and a CI run checked through
-`/commit/<sha>/checks` before it may be called complete.
+Do these in order. Each needs a test and a CI run checked through its own run
+page or `/commit/<sha>/checks` before it may be called complete.
 
 1. Open `https://github.com/mazarqabr-cloud/random-video-chat/commit/<latest main sha>/checks`
-   and confirm the `memory`, `app` and `web` jobs succeeded. If the memory job
-   failed, read the step named "state consistency" first: it fails when this
-   table and `current-status.md` disagree, or when a row marked complete has no
-   `task.completed` event. Fix the record, do not weaken the check.
+   and confirm the `memory`, `app` and `web` jobs succeeded. This confirms
+   MEM-005, whose tests have only ever run in CI. If the memory job failed,
+   read the step named "state consistency" first: it fails when this table and
+   `current-status.md` disagree, when a row marked complete has no
+   `task.completed` event, or when either document can no longer be parsed.
+   Fix the record, do not weaken the check.
 2. HOT-001: the user runs Agent B in a brand-new conversation using only the
    prompt in `ai-memory/HANDOFF-TEST.md`. A same-session simulation does not
    count. Record the outcome as a `verification.recorded` event, pass or fail.
 3. Lead track, unblocked, smallest first: I18N-002, then REC-002, then
    ADM-AI-001 verification (read-only, no code change until verified), then
    TEST-001 starting with the SEC-WEB-001 passphrase-storage regression test.
+   CI-MAINT-001 can be done at any point; it touches CI only.
 4. Ask the user to decide D-D (blocks EVD-002, EVD-003, EVD-004), PRIV-001,
    RT-001 and OPEN-001. Do not decide any of them for the user.

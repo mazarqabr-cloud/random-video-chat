@@ -75,6 +75,37 @@ export function crossReferenceStatus(tasksMd, statusMd) {
 }
 
 /**
+ * Structural guards. The other checks parse markdown with regular expressions,
+ * so a renamed heading or reshaped table would make them silently cover
+ * nothing. These fail loudly instead.
+ */
+export function structuralProblems(tasksMd, statusMd) {
+  const problems = [];
+  if (parseTaskTable(tasksMd).length === 0) {
+    problems.push('tasks.md: no task table rows parsed; the state check would silently cover nothing');
+  }
+  const lists = parseStatusLists(statusMd);
+  if (!lists.complete.length && !lists.pending.length && !lists.blocked.length) {
+    problems.push('current-status.md: no Complete/Pending/Blocked task lists parsed; the state check would silently cover nothing');
+  }
+  return problems;
+}
+
+/**
+ * Task ids present in the tasks.md table but absent from every task list in
+ * current-status.md. Catches a task added to one handoff document and
+ * forgotten in the other.
+ */
+export function tasksMissingFromStatus(tasksMd, statusMd) {
+  const lists = parseStatusLists(statusMd);
+  const listed = new Set([...lists.complete, ...lists.pending, ...lists.blocked]);
+  return parseTaskTable(tasksMd)
+    .map((r) => r.id)
+    .filter((id) => !listed.has(id))
+    .map((id) => `${id}: in tasks.md but missing from every task list in current-status.md`);
+}
+
+/**
  * Commit SHAs that current-status.md presents as CI-verified but that appear in
  * no event. Guards against a status file citing a run that was never recorded.
  */

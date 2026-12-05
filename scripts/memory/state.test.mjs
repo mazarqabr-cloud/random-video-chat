@@ -7,6 +7,8 @@ import {
   tasksMissingCompletionEvents,
   parseStatusLists,
   crossReferenceStatus,
+  structuralProblems,
+  tasksMissingFromStatus,
   unevidencedCiRefs,
   parseAppHead,
   staleApplicationHead,
@@ -65,6 +67,27 @@ test('detects contradictory handoff buckets between status and tasks', () => {
 
 test('clean status and tasks cross-reference with no problems', () => {
   assert.deepEqual(crossReferenceStatus(TASKS, STATUS), []);
+});
+
+test('structural guard fails loudly when the task table cannot be parsed', () => {
+  const problems = structuralProblems('## Tasks\n\nNo table here.\n', STATUS);
+  assert.ok(problems.some((p) => /tasks\.md/.test(p)));
+});
+
+test('structural guard fails loudly when the status lists cannot be parsed', () => {
+  const problems = structuralProblems(TASKS, '## Tasks\n\nRenamed heading, no bullet lists.\n');
+  assert.ok(problems.some((p) => /current-status\.md/.test(p)));
+});
+
+test('structural guard passes on well-formed documents', () => {
+  assert.deepEqual(structuralProblems(TASKS, STATUS), []);
+});
+
+test('detects a task present in tasks.md but missing from current-status.md', () => {
+  const missing = STATUS.replace('- Pending: MEM-004.', '- Pending: none.');
+  const problems = tasksMissingFromStatus(TASKS, missing);
+  assert.ok(problems.some((p) => /MEM-004/.test(p)));
+  assert.deepEqual(tasksMissingFromStatus(TASKS, STATUS), []);
 });
 
 test('detects a CI-verified SHA that no event backs', () => {

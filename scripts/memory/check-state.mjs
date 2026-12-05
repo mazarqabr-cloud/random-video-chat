@@ -9,6 +9,8 @@ import { readAllEvents } from './lib.mjs';
 import {
   tasksMissingCompletionEvents,
   crossReferenceStatus,
+  structuralProblems,
+  tasksMissingFromStatus,
   unevidencedCiRefs,
   parseAppHead,
   staleApplicationHead,
@@ -20,10 +22,12 @@ const tasksMd = await readFile(join(root, 'ai-memory', 'tasks.md'), 'utf8');
 const statusMd = await readFile(join(root, 'ai-memory', 'current-status.md'), 'utf8');
 
 const problems = [];
+for (const p of structuralProblems(tasksMd, statusMd)) problems.push(p);
 for (const id of tasksMissingCompletionEvents(tasksMd, events)) {
   problems.push(`tasks.md marks ${id} complete but no task.completed event exists for it`);
 }
 for (const p of crossReferenceStatus(tasksMd, statusMd)) problems.push(p);
+for (const p of tasksMissingFromStatus(tasksMd, statusMd)) problems.push(p);
 for (const p of unevidencedCiRefs(statusMd, events)) problems.push(p);
 
 try {
@@ -41,4 +45,4 @@ if (problems.length) {
   console.error(`State consistency problems (${events.length} events checked):\n` + problems.map((p) => ' - ' + p).join('\n'));
   process.exit(1);
 }
-console.log(`State consistent: ${events.length} events; completion, handoff and CI cross-checks passed.`);
+console.log(`State consistent: ${events.length} events; structure, completion, handoff and CI cross-checks passed.`);
