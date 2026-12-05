@@ -3,6 +3,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { ConversationSummary, ViolationCategory } from '@rvc/contracts';
 import { api, ApiError } from '@/lib/api';
+import { IndexedDbStore } from '@/lib/recording/recorder';
+import { holdAsEvidence } from '@/lib/recording/evidence-hold';
 import { useI18n } from '../providers';
 import { Nav } from '@/components/Nav';
 import { RequireAuth } from '@/components/RequireAuth';
@@ -25,10 +27,14 @@ function Reports() {
     e.preventDefault();
     setMessage(null);
     try {
-      // The server derives the reported user from the conversation. The encrypted
-      // evidence upload uses the returned short-lived ticket once the local
-      // recording has been located by conversation id and decrypted in memory.
+      // The server derives the reported user from the conversation.
       const { report } = await api.createReport({ conversationId, categoryKey, description: description || undefined });
+      // Protect the local recording from rolling deletion (EVD-HOLD-001).
+      await holdAsEvidence(new IndexedDbStore(), conversationId).catch(() => null);
+      // KNOWN GAP (EVD-002): the encrypted evidence is not uploaded yet. The
+      // upload format depends on undecided legacy decision D-D (evidence
+      // encryption and moderator-access protocol). Do not add an upload here
+      // until the user decides D-D.
       await api.completeEvidence(report.id);
       setMessage({ kind: 'ok', text: t('report.success') });
     } catch (err) {
