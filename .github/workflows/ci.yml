@@ -105,10 +105,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # check-state.mjs and brief.mjs compare the recorded application HEAD
+          # with the real history, which needs more than a shallow clone.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate memory, separation and handoff
+      - name: Validate memory, separation, state and handoff
         run: |
           status=0
           run() {
@@ -128,10 +132,14 @@ jobs:
             cat /tmp/step.log
             echo "::endgroup::"
           }
-          run "event validation" "node scripts/memory/validate.mjs"
-          run "separation check" "node scripts/memory/check-separation.mjs"
+          run "event validation" "npm run memory:validate"
+          run "separation check" "npm run memory:separation"
+          # Cross-checks projections against the append-only event log: missing
+          # task events, contradictory handoff buckets, unevidenced CI claims
+          # and a stale application HEAD.
+          run "state consistency" "npm run memory:state"
           # Pass test files explicitly. A bare directory argument is not a
           # reliable test selector across Node versions.
-          run "memory and handoff tests" "node --test scripts/memory/*.test.mjs"
-          run "briefing generation" "node scripts/memory/brief.mjs"
+          run "memory and handoff tests" "npm run memory:test"
+          run "briefing generation" "npm run memory:brief"
           exit $status

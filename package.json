@@ -12,6 +12,9 @@
     "dev:api": "npm run dev --workspace @rvc/api",
     "dev:web": "npm run dev --workspace @rvc/web",
     "memory:validate": "node scripts/memory/validate.mjs",
-    "memory:separation": "node scripts/memory/check-separation.mjs"
+    "memory:separation": "node scripts/memory/check-separation.mjs",
+    "memory:state": "node scripts/memory/check-state.mjs",
+    "memory:test": "node --test scripts/memory/*.test.mjs",
+    "memory:brief": "node scripts/memory/brief.mjs"
   }
 }

@@ -1,13 +1,15 @@
 # Current status
 
-Last verified: 2026-12-05T21:45:00Z
-Last verified code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (CI NOT yet verified)
-Last CI-verified commit: ded8a00f18723d31d756cfe23405138c0133a1cf
+Last verified: 2026-12-05T22:40:00Z
+Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
+Last CI-verified commit: 2543fff2d5e350911a4bb1fc8ffa0f78aa8c575e (memory job, pass)
 Branch: main
 
-The commit that writes this file changes only `ai-memory/` files. If
-`git log -1` shows a later commit that touches anything outside `ai-memory/`,
-this file is stale: re-verify before trusting it.
+The commit that writes this file changes only `ai-memory/`, `scripts/memory/`,
+`.github/workflows/ci.yml` and root `package.json` scripts. If `git log -1`
+shows a later commit touching `apps/` or `packages/`, the application HEAD above
+is stale: re-verify before trusting this file. `npm run memory:state` and
+`npm run memory:brief` check this automatically and fail or warn.
 
 ## Read this first
 
@@ -17,6 +19,8 @@ this file is stale: re-verify before trusting it.
 4. `ai-memory/decisions.md` (why things are the way they are).
 5. `docs/product/REQUIREMENTS.md` (what the product must do).
 6. Event history: `ai-memory/events/*.jsonl`, append-only, newest file last.
+
+Run `npm run memory:brief` for a generated briefing with stale-state warnings.
 
 ## Repository state
 
@@ -29,33 +33,51 @@ The main branch holds:
   moderation, admin and AI gateway modules; database migrations; integration spec.
 - Next.js web app with i18n, RTL, encrypted recording engine, call engine and PWA.
 - Agent memory system: scripts, schema, validator, CLI, briefing generator,
-  separation check and unit tests.
+  separation check, state-consistency check and unit tests.
 - Product records in `docs/product/`.
 
 ## CI status
 
 GitHub Actions, `ci.yml`. Three jobs: `app`, `web`, `memory`.
-- Runs #1-#7: FAIL. Run #8 on `c637582`: PASS.
-- Runs #9-#13: FAIL in the memory job. Root cause: in `scripts/memory/lib.mjs`
-  the generic `key: value` redaction rule ran before the bearer rule and left
-  the token in `Authorization: Bearer <token>`. Fixed in `5eb126c`/`e019b1f`.
-- 15 consecutive PASS runs covering `5eb126c` through `ded8a00`. #14 and #15
-  confirmed by label; the rest mapped by order on the run list, not by
-  opening each run (events `evt-20261206-ci-verify-002`..`-004`).
-- `4a5bbbd` (EVD-005) was QUEUED when this file was written. VERIFY IT.
-- The memory commit that wrote this file has not been checked either.
+
+Commit-to-run associations below were read from each commit's own checks page
+(`/commit/<sha>/checks`), not inferred from the order of the run list. Earlier
+records that say "inferred from order" are superseded for these commits; see
+event `evt-20261205-ci-exact-001`.
+
+| Commit | Run | Result |
+|---|---|---|
+| `c637582` | 8 | pass (first green run) |
+| `4a5bbbd` (EVD-005) | 29 | pass, all three jobs |
+| `56f0a05` | 30 | FAIL in the memory job, expected |
+| `375de28` | 31 | pass, all three jobs |
+| `2543fff` | 32 | pass (memory job confirmed on the commit checks page) |
+
+History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
+the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
+redaction rule ran before the bearer rule and left the token in
+`Authorization: Bearer <token>`; fixed in `5eb126c` and `e019b1f`. The runs
+covering `5eb126c` through `ded8a00` are recorded as passing, but their
+commit-to-run mapping was inferred from order and has not been re-checked
+per commit. Treat those as pass-with-weaker-evidence.
+
+The run 30 failure is not a regression. `56f0a05` wrote an event with type
+`handoff.checkpoint`, which is not in the enum in
+`ai-memory/schemas/event.schema.json`, so `validate.mjs` correctly rejected it.
+`375de28` corrected the type and run 31 is green. See events
+`evt-20261206-correction-002` and `evt-20261205-ci-exact-001`.
 
 ## Tasks
 
 See `ai-memory/tasks.md` for the full table with next actions.
-- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001,
-  APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001,
-  EVD-005 (CI pending).
-- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001,
-  ADM-AI-001, TEST-001, MEM-004, HOT-001.
-- Blocked on user decisions: EVD-002 (D-D), RT-001, PRIV-001.
+
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005.
+- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, MEM-004, HOT-001.
+- Blocked on user decisions: EVD-002, RT-001, PRIV-001.
 
 ## Stale record corrections
+
+Append corrections here; do not delete earlier ones.
 
 - `current-status.md` previously said the next task was to implement the
   monorepo foundation. That work is done.
@@ -71,19 +93,33 @@ See `ai-memory/tasks.md` for the full table with next actions.
 - This file previously named code HEAD `0e58759`, then `6677efc`, and listed
   EVD-002 as blocked only on EVD-001. EVD-001 is done; EVD-002 waits on D-D.
 - `docs/product/REQUIREMENTS.md` "Implementation status" still says only run
-  #8 has passed. That paragraph is stale; this file is authoritative for CI.
+  8 has passed. That paragraph is stale; this file is authoritative for CI.
+- 2026-12-05: this file previously said the application HEAD `4a5bbbd` was
+  "CI NOT yet verified" and named `ded8a00` as the last CI-verified commit.
+  Both statements are now obsolete: `4a5bbbd` passed in run 29 and the newer
+  memory commits passed in runs 31 and 32, each confirmed on its own commit
+  checks page.
+- 2026-12-05: `tasks.md` previously marked EVD-005 "complete (CI pending)".
+  Its CI run is verified green, so the row now reads `complete`.
+- 2026-12-05: BOOT-001, APP-REQ-001, MEM-003 and AUDIT-001 were marked complete
+  in `tasks.md` with no `task.completed` event. Backfill events appended in
+  `ai-memory/events/2026-12-05-memory-reliability.jsonl`. `npm run memory:state`
+  now fails if this gap reappears.
 
 ## Verification limits
 
-- Job logs require sign-in and were not read. CI results come from the run
-  list page, which does not label runs with commit SHAs; the run-to-commit
-  mapping is inferred from count and order.
+- Job logs require sign-in and were not read. Job-level pass/fail comes from
+  the per-commit checks pages, which do name the commit; step-level output was
+  not read.
+- The runs covering `5eb126c` through `ded8a00` are still order-inferred.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
-- No local install or test run has been done by the lead recovery agent. All
-  test evidence comes from GitHub Actions.
+- No agent has run the test suites locally. All test evidence comes from
+  GitHub Actions.
 - The fa and ky strings added for EVD-005 are agent translations and have not
   been reviewed by a native speaker.
+- HOT-001 has not been run. No session so far has been free of predecessor
+  context, so none may claim to be the independent Agent B.
 
 ## Open user decisions
 
@@ -99,13 +135,8 @@ See `ai-memory/tasks.md` for the full table with next actions.
 
 ## Next task
 
-1. Verify the CI run for `4a5bbbd` and for the commit that wrote this file at
-   https://github.com/mazarqabr-cloud/random-video-chat/actions/workflows/ci.yml
-   If the web job failed, check `apps/web/src/i18n/i18n.test.ts` first: it may
-   assert matching key sets across locales.
-2. HOT-001: the user runs Agent B in a new conversation using the prompt in
-   `ai-memory/HANDOFF-TEST.md` and nothing else.
-3. Lead track, unblocked, smallest first: I18N-002, REC-002, MEM-004,
-   ADM-AI-001 verification, then TEST-001. Each needs a test and a checked CI
-   run before being called complete.
-4. Ask the user for D-D, PRIV-001, RT-001 and OPEN-001.
+The authoritative list is the "Exact next action" section of
+`ai-memory/tasks.md`. In short: finish MEM-004 verification, then run HOT-001
+Agent B in a genuinely separate conversation, then the unblocked lead track
+(I18N-002, REC-002, ADM-AI-001 verification, TEST-001), and ask the user to
+decide D-D, PRIV-001, RT-001 and OPEN-001.
