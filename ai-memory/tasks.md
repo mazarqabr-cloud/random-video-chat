@@ -8,17 +8,16 @@ require an observed green Actions run.
 |---|---|---|---|
 | BOOT-001 | complete | Verify empty destination and initialize it without touching legacy | Commit `a9c3de3a58c96af300e82e88f43347abfcab3643` read back through GitHub |
 | REC-001 | complete | Recover legacy requirements, branches, audit, and DB design | `docs/product/REQUIREMENTS.md`; sources reconciled with legacy `project-management/` in APP-REQ-001 |
-| APP-001 | complete | Build clean web/API/contracts/infrastructure foundation | Commits `d552a66`..`c637582`; API, web, contracts, migrations and integration spec exist on `main` |
-| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`, `ai-memory/schemas/event.schema.json`; unit tests in `memory.test.mjs` |
-| VER-001 | in progress | Observe CI; record checks and commit SHA without overstating results | Runs #1-#7 and #9 failed; run #8 (`c637582`) passed. CI-FIX-001 targets the memory job's test selector; await a new green run on HEAD |
-| CI-FIX-001 | in progress | Fix the memory job so it runs the actual test files | `.github/workflows/ci.yml` now runs `node --test scripts/memory/*.test.mjs` (commit `dc6585b`). Confirm the next Actions run is green before marking complete |
-| APP-REQ-001 | complete | Reconcile requirement classifications and sources with legacy evidence | `docs/product/REQUIREMENTS.md` stack-approval note; legacy `DECISIONS.md` D2-D7 and `PROJECT_CONTEXT.md` §8 cited |
-| HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | See `ai-memory/HANDOFF-TEST.md`; Agent A has seeded the task, Agent B must recover it in a separate conversation |
+| APP-001 | complete | Build clean web/API/contracts/infrastructure foundation | Commits `d552a66`..`c637582`; CI runs #8, #14 and #15 passed |
+| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests passed in CI runs #14 and #15 |
+| VER-001 | complete | Observe CI and record checks without overstating results | Runs #1-#7 and #9-#13 failed; #8, #14 and #15 passed. Event `evt-20261206-ver-001` |
+| CI-FIX-001 | complete | Fix memory unit-test failure and make test selector explicit | Bearer-token redaction ordering fixed in `e019b1f`; CI run #15 passed. Directory selector hypothesis was false; correction event appended |
+| APP-REQ-001 | complete | Reconcile requirement classifications and sources with legacy evidence | `docs/product/REQUIREMENTS.md` stack-approval correction and implementation-status sections; legacy `DECISIONS.md`, `TASKS.md`, and `PROJECT_CONTEXT.md` cited |
+| HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | Agent A seeded HOT-001-TASK. Agent B must run in a separate conversation; exact prompt in `ai-memory/HANDOFF-TEST.md` |
 
 ## Exact next action
 
-1. Read the latest Actions run on `main` for commit at HEAD. If the `memory` job
-   is green, mark CI-FIX-001 and VER-001 complete with the run URL as evidence.
-2. If any job is still red, read its job summary (each command prints PASS/FAIL
-   plus the last 45 log lines into the run summary) and fix the specific command.
-3. Then execute HOT-001 as the next real task.
+Run HOT-001 Agent B in a genuinely separate conversation using only the prompt
+in `ai-memory/HANDOFF-TEST.md`. Agent B must append `handoff.recovered`, complete
+HOT-001-TASK, commit, push, and append the completion event. Do not call the unit
+simulation an independent handoff test.
