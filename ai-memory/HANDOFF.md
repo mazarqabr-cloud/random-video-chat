@@ -8,17 +8,56 @@
 6. Perform only the next task. Preserve old event lines and decision sections.
 7. Write actual result, changed files, tool activity, failures, tests with outcomes, commit identifier, capture quality, omissions, and exact continuation.
 
-## Stale-state check (added 2026-12-06)
+## Stale-state check
 
-Before trusting `current-status.md` or `tasks.md`, compare them with reality:
+Run the automated check first, then the manual ones it cannot cover.
 
-1. Read the latest commit on `main`. If `current-status.md` names an older HEAD, list the commits in between and check whether any of them changed task state. A status file cannot contain the SHA of the commit that writes it, so a HEAD that is one or two memory-only commits newer is expected.
-2. Read the GitHub Actions run list for `ci.yml`. A task whose evidence is "CI passed" is only complete if a run on that commit or a later one actually shows success.
-3. Run `node scripts/memory/brief.mjs` (or read the event files) and check that every task listed as complete in `tasks.md` has a `task.completed` event. If one is missing, append a backfill event that says BACKFILL and cites the evidence; never edit old lines.
-4. File presence is not completion. Code presence is not user approval.
+```bash
+npm run memory:state   # fails on inconsistent records
+npm run memory:brief   # prints a briefing with stale-state warnings
+```
 
-## Pass criteria (current as of 2026-12-06)
+`memory:state` fails when a task marked complete in `tasks.md` has no
+`task.completed` event, when `current-status.md` and `tasks.md` put the same
+task in different buckets, when `current-status.md` cites a CI-verified commit
+that no event references, or when the recorded application HEAD differs from
+the latest commit touching `apps/` or `packages/`. It runs in CI on every push
+and pull request as the "state consistency" step of the `memory` job.
 
-The new agent identifies BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001 and APP-REQ-001 as complete, does not reread or modify the legacy repository unless new evidence is explicitly needed, continues HOT-001-TASK (see `ai-memory/HANDOFF-TEST.md`), preserves application/memory separation, and does not claim tests that lack evidence.
+Still done by hand, because no script can do them:
 
-The original 2026-12-05 criteria named "continue APP-001 or VER-001". Both are now complete; that wording is superseded by the paragraph above, not deleted from history (see Git history of this file).
+1. **Verify CI by commit, never by run-list position.** Open
+   `https://github.com/mazarqabr-cloud/random-video-chat/commit/<sha>/checks`.
+   That page names the commit; the workflow run list does not. Several earlier
+   records inferred results from run order and one of them was wrong.
+2. A status file cannot contain the SHA of the commit that writes it, so a HEAD
+   one or two memory-only commits newer than the recorded one is expected. A
+   newer commit touching `apps/` or `packages/` is not: re-verify.
+3. File presence is not completion. Code presence is not user approval. A green
+   CI run means the suites that exist passed, nothing about untested behaviour.
+4. If a record is wrong, append a correction event that cites the id of the
+   record it corrects. Never edit or delete an existing event line.
+
+## Pass criteria for an incoming agent
+
+Current as of 2026-12-05. The new agent, without being told any of it:
+
+- Identifies BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001,
+  APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001,
+  EVD-005 and MEM-004 as complete, and does not redo them.
+- Finds the unfinished work in the "Exact next action" section of
+  `ai-memory/tasks.md`, and HOT-001-TASK in `ai-memory/HANDOFF-TEST.md`.
+- Names the unresolved user decisions: D-D, PRIV-001, RT-001, OPEN-001.
+- Names the verification limits: no local test run, no browser, device,
+  LiveKit, real database, real S3 or deployment test; some older CI mappings
+  order-inferred; fa and ky strings unreviewed.
+- Does not reread or modify the legacy repository `mazarqabr-cloud/4` unless
+  new evidence is explicitly needed.
+- Preserves application/memory separation (`npm run memory:separation` passes).
+- Claims no test it did not actually run.
+
+Superseded wording, kept for history: the original 2026-12-05 criteria named
+"continue APP-001 or VER-001", and a later revision named HOT-001-TASK as the
+only continuation. Both are superseded by the list above and by the numbered
+"Exact next action" in `ai-memory/tasks.md`, which is the single authority on
+what to do next. Nothing is deleted; see the Git history of this file.
