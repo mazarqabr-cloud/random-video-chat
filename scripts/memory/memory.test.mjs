@@ -16,6 +16,13 @@ const base = (over = {}) => ({
   ...over,
 });
 
+/** A complete event as stored, used for validator unit checks. */
+const stored = (over = {}) => ({
+  schema_version: '1.0.0',
+  timestamp: new Date().toISOString(),
+  ...base(over),
+});
+
 async function tmpRepo() {
   const root = await mkdtemp(join(tmpdir(), 'mem-'));
   await mkdir(join(root, 'ai-memory', 'events'), { recursive: true });
@@ -50,11 +57,12 @@ test('appendEvent redacts before writing and records how many redactions occurre
   assert.equal(JSON.parse(text).redactions, 1);
 });
 
-test('rejects invalid capture levels and unsupported claims', () => {
-  assert.ok(validateEvent(base({ capture: 'transcript' })).length > 0);
-  assert.ok(validateEvent(base({ capture: 'full' })).some((p) => /omissions/.test(p)));
-  assert.ok(validateEvent(base({ capture: 'partial', omissions: [] })).some((p) => /omissions/.test(p)));
-  assert.deepEqual(validateEvent(base({ capture: 'full', omissions: [] })), [] .concat(validateEvent({ ...base({ capture: 'full', omissions: [] }), timestamp: new Date().toISOString(), schema_version: '1.0.0' })));
+test('rejects invalid capture levels and unsupported transcript claims', () => {
+  assert.ok(validateEvent(stored({ capture: 'transcript' })).some((p) => /invalid capture/.test(p)));
+  assert.ok(validateEvent(stored({ capture: 'full' })).some((p) => /omissions/.test(p)));
+  assert.ok(validateEvent(stored({ capture: 'partial', omissions: [] })).some((p) => /omissions/.test(p)));
+  assert.deepEqual(validateEvent(stored({ capture: 'full', omissions: [] })), []);
+  assert.deepEqual(validateEvent(stored({ capture: 'metadata-only' })), []);
 });
 
 test('completion events must carry next steps and a tests array', async () => {
@@ -81,22 +89,21 @@ test('different agents write to different files, so concurrent commits cannot co
   const dir = join(root, 'ai-memory', 'events');
   await appendEvent(dir, base({ agent: { name: 'Agent A' } }));
   await appendEvent(dir, base({ agent: { name: 'Agent B' } }));
-  const files = await readdir(dir);
-  assert.equal(files.length, 2);
+  assert.equal((await readdir(dir)).length, 2);
 });
 
 test('Agent B recovers completed, failed and pending work from memory alone, without repeating completed tasks', async () => {
   const root = await tmpRepo();
   const dir = join(root, 'ai-memory', 'events');
 
-  // Agent A: completes REC-1, fails APP-1 with a ruled-out approach, leaves next steps.
+  // Agent A completes REC-1, then fails APP-1 and records the ruled-out approach.
   const A = { name: 'Agent A' };
   await appendEvent(dir, base({ agent: A, task_id: 'REC-1', type: 'task.started' }), new Date('2026-12-05T01:00:00Z'));
   await appendEvent(dir, base({ agent: A, task_id: 'REC-1', type: 'task.completed', summary: 'Recovered requirements', next_steps: ['Build API'], tests: [], commit_sha: 'abc123' }), new Date('2026-12-05T01:05:00Z'));
   await appendEvent(dir, base({ agent: A, task_id: 'APP-1', type: 'task.started' }), new Date('2026-12-05T01:10:00Z'));
   await appendEvent(dir, base({ agent: A, task_id: 'APP-1', type: 'task.failed', summary: 'Native bcrypt build failed', errors: ['bcrypt native build failed on CI'], next_steps: ['Use argon2 instead; do not retry bcrypt'] }), new Date('2026-12-05T01:20:00Z'));
 
-  // Agent B has no access to A's conversation: only the repository files.
+  // Agent B has no access to A's conversation, only the repository files.
   const briefing = await buildBriefing(root);
   assert.deepEqual(briefing.completed, ['REC-1']);
   assert.deepEqual(briefing.open, ['APP-1']);
@@ -105,7 +112,7 @@ test('Agent B recovers completed, failed and pending work from memory alone, wit
   assert.match(briefing.markdown, /do not retry bcrypt/);
   assert.match(briefing.markdown, /summary-only/);
 
-  // Agent B continues the open task; it is not offered REC-1 again.
+  // Agent B continues the open task; REC-1 is never offered again.
   await appendEvent(dir, base({ agent: { name: 'Agent B' }, task_id: 'APP-1', type: 'task.completed', summary: 'Implemented with argon2', next_steps: ['Run CI'], tests: [{ name: 'unit', outcome: 'pass' }] }), new Date('2026-12-05T02:00:00Z'));
   const after = await buildBriefing(root);
   assert.deepEqual(after.completed.sort(), ['APP-1', 'REC-1']);

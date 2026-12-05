@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
 
+# Each job writes every command's output into the run summary so failures are
+# visible without downloading logs.
 jobs:
   app:
     runs-on: ubuntu-latest
@@ -34,28 +36,70 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npm run build --workspace @rvc/contracts
-      - run: npm run typecheck --workspace @rvc/api
-      - run: npm run build --workspace @rvc/api
-      - run: npm run migrate --workspace @rvc/api
-      - run: npm run test --workspace @rvc/contracts
-      - run: npm run test --workspace @rvc/api
+      - name: Build, migrate and test the API
+        run: |
+          status=0
+          run() {
+            name="$1"; shift
+            echo "::group::$name"
+            if bash -lc "$*" >/tmp/step.log 2>&1; then
+              echo "### PASS - $name" >> "$GITHUB_STEP_SUMMARY"
+            else
+              status=1
+              echo "### FAIL - $name" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            {
+              echo '```'
+              tail -n 45 /tmp/step.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/step.log
+            echo "::endgroup::"
+          }
+          run "install" "npm install --no-audit --no-fund"
+          run "contracts build" "npm run build --workspace @rvc/contracts"
+          run "api typecheck" "npm run typecheck --workspace @rvc/api"
+          run "api build" "npm run build --workspace @rvc/api"
+          run "migrate" "npm run migrate --workspace @rvc/api"
+          run "contracts tests" "npm run test --workspace @rvc/contracts"
+          run "api tests" "npm run test --workspace @rvc/api"
+          exit $status
 
   web:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
-      - run: npm run build --workspace @rvc/contracts
-      - run: npm run typecheck --workspace @rvc/web
-      - run: npm run test --workspace @rvc/web
-      - run: npm run build --workspace @rvc/web
-        env:
-          NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
+      - name: Typecheck, test and build the web app
+        run: |
+          status=0
+          run() {
+            name="$1"; shift
+            echo "::group::$name"
+            if bash -lc "$*" >/tmp/step.log 2>&1; then
+              echo "### PASS - $name" >> "$GITHUB_STEP_SUMMARY"
+            else
+              status=1
+              echo "### FAIL - $name" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            {
+              echo '```'
+              tail -n 45 /tmp/step.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/step.log
+            echo "::endgroup::"
+          }
+          run "install" "npm install --no-audit --no-fund"
+          run "contracts build" "npm run build --workspace @rvc/contracts"
+          run "web typecheck" "npm run typecheck --workspace @rvc/web"
+          run "web tests" "npm run test --workspace @rvc/web"
+          run "web build" "npm run build --workspace @rvc/web"
+          exit $status
 
   memory:
     runs-on: ubuntu-latest
@@ -64,5 +108,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/memory/validate.mjs
-      - run: node scripts/memory/check-separation.mjs
+      - name: Validate memory, separation and handoff
+        run: |
+          status=0
+          run() {
+            name="$1"; shift
+            echo "::group::$name"
+            if bash -lc "$*" >/tmp/step.log 2>&1; then
+              echo "### PASS - $name" >> "$GITHUB_STEP_SUMMARY"
+            else
+              status=1
+              echo "### FAIL - $name" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            {
+              echo '```'
+              tail -n 45 /tmp/step.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/step.log
+            echo "::endgroup::"
+          }
+          run "event validation" "node scripts/memory/validate.mjs"
+          run "separation check" "node scripts/memory/check-separation.mjs"
+          run "memory and handoff tests" "node --test scripts/memory/"
+          run "briefing generation" "node scripts/memory/brief.mjs"
+          exit $status
