@@ -28,3 +28,29 @@ This file is append-only by section. Supersede a decision with a new section; do
 - Status: undecided
 - Date: 2026-12-05
 - Needs: production domain topology and legal/product retention windows before deployment.
+
+## ARC-003 qualification of the "confirmed" architecture claim in ARC-001
+
+- Status: accepted
+- Date: 2026-12-06
+- Supersedes: the word "confirmed" in ARC-001, not the decision itself.
+- Evidence: legacy `DECISIONS.md` on branch `fix/audit-issues` marks D2 Next.js, D3 NestJS modular monolith, D4 PostgreSQL, D5 Redis, D6 WebRTC + LiveKit and D7 S3-compatible storage as "Proposed (pending approval)". Legacy `TASKS.md` records "User approved architecture + roadmap; Phase 2 authorized (stage 1 only)". Legacy `project-management/PROJECT_CONTEXT.md` §8 states the D2/D3 labels are stale.
+- Decision: treat the architecture and roadmap as user-approved on the strength of the legacy `TASKS.md` approval line, but treat the items still listed under legacy "Pending approvals" (LiveKit self-host versus cloud, free-tier provider selections, punishment ladder, archive size default, key-management approach, capability test-matrix gate) as UNDECIDED.
+- Reason: an agent-written proposal is not user approval; the only recovered approval statement covers architecture and roadmap as a whole.
+- Consequence: `docs/product/REQUIREMENTS.md` carries a stack-approval correction section. Do not promote any further stack item to CONFIRMED without a quoted user statement or a legacy document marked Decided/approved.
+
+## MEM-002-FIX secret redaction ordering
+
+- Status: accepted
+- Date: 2026-12-06
+- Decision: in `scripts/memory/lib.mjs`, specific credential shapes (including `bearer <token>`) must be redacted before the generic `key: value` rule.
+- Reason: with the generic rule first, `Authorization: Bearer <token>` had only the word "Bearer" replaced and the credential survived into the committed event log. This is a real secret-leak defect, not only a failing test.
+- Evidence: CI runs #9-#13 failed the redaction unit test; runs #14 and #15 pass after reordering.
+- Constraint: the scheme rule is limited to `bearer`. Adding `token` or `basic` to it over-redacts ordinary prose.
+
+## HOT-001 independent handoff verification is not yet passed
+
+- Status: open
+- Date: 2026-12-06
+- Decision: the two-agent handoff test is recorded as PREPARED, not PASSED. The unit test in `scripts/memory/memory.test.mjs` that models Agent B is a simulation of the data flow and must never be reported as an independent test.
+- Honest limitation: GitHub cannot restart an agent after an execution or context limit. Continuation is manual: the user opens a new conversation pointing at this repository.
