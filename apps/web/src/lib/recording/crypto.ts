@@ -14,6 +14,9 @@ export interface WrappedKey {
   iterations: number;
 }
 
+/** Web Crypto's BufferSource overloads require a concrete ArrayBuffer. */
+const bufferOf = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer;
+
 export const toB64 = (bytes: ArrayBuffer | Uint8Array): string => {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   let binary = '';
@@ -35,7 +38,7 @@ export async function generateDataKey(): Promise<CryptoKey> {
 async function deriveKek(passphrase: string, salt: Uint8Array, iterations: number): Promise<CryptoKey> {
   const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
   return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    { name: 'PBKDF2', salt: bufferOf(salt), iterations, hash: 'SHA-256' },
     material,
     { name: 'AES-GCM', length: 256 },
     false,
@@ -47,7 +50,7 @@ export async function wrapDataKey(dataKey: CryptoKey, passphrase: string): Promi
   const salt = randomBytes(SALT_BYTES);
   const iv = randomBytes(IV_BYTES);
   const kek = await deriveKek(passphrase, salt, PBKDF2_ITERATIONS);
-  const wrapped = await crypto.subtle.wrapKey('raw', dataKey, kek, { name: 'AES-GCM', iv });
+  const wrapped = await crypto.subtle.wrapKey('raw', dataKey, kek, { name: 'AES-GCM', iv: bufferOf(iv) });
   return { salt: toB64(salt), iv: toB64(iv), ciphertext: toB64(wrapped), iterations: PBKDF2_ITERATIONS };
 }
 
@@ -55,9 +58,9 @@ export async function unwrapDataKey(wrapped: WrappedKey, passphrase: string): Pr
   const kek = await deriveKek(passphrase, fromB64(wrapped.salt), wrapped.iterations);
   return crypto.subtle.unwrapKey(
     'raw',
-    fromB64(wrapped.ciphertext),
+    bufferOf(fromB64(wrapped.ciphertext)),
     kek,
-    { name: 'AES-GCM', iv: fromB64(wrapped.iv) },
+    { name: 'AES-GCM', iv: bufferOf(fromB64(wrapped.iv)) },
     { name: 'AES-GCM', length: 256 },
     true,
     ['encrypt', 'decrypt'],
@@ -68,10 +71,10 @@ export interface EncryptedChunk { iv: string; data: ArrayBuffer }
 
 export async function encryptChunk(key: CryptoKey, plaintext: ArrayBuffer): Promise<EncryptedChunk> {
   const iv = randomBytes(IV_BYTES);
-  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: bufferOf(iv) }, key, plaintext);
   return { iv: toB64(iv), data };
 }
 
 export async function decryptChunk(key: CryptoKey, chunk: EncryptedChunk): Promise<ArrayBuffer> {
-  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(chunk.iv) }, key, chunk.data);
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bufferOf(fromB64(chunk.iv)) }, key, chunk.data);
 }
