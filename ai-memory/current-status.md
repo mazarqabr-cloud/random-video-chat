@@ -1,6 +1,6 @@
 # Current status
 
-Last verified: 2026-12-05T22:40:00Z
+Last verified: 2026-12-05T22:50:00Z
 Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
 Last CI-verified commit: 2543fff2d5e350911a4bb1fc8ffa0f78aa8c575e (memory job, pass)
 Branch: main
@@ -69,10 +69,11 @@ The run 30 failure is not a regression. `56f0a05` wrote an event with type
 
 ## Tasks
 
-See `ai-memory/tasks.md` for the full table with next actions.
+See `ai-memory/tasks.md` for the full table with next actions. These three
+lists must agree with that table; `npm run memory:state` fails if they do not.
 
-- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005.
-- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, MEM-004, HOT-001.
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004.
+- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, HOT-001.
 - Blocked on user decisions: EVD-002, RT-001, PRIV-001.
 
 ## Stale record corrections
@@ -105,6 +106,9 @@ Append corrections here; do not delete earlier ones.
   in `tasks.md` with no `task.completed` event. Backfill events appended in
   `ai-memory/events/2026-12-05-memory-reliability.jsonl`. `npm run memory:state`
   now fails if this gap reappears.
+- 2026-12-05: MEM-004 was completed and marked complete in `tasks.md` while
+  this file still listed it as pending. The new state check caught the
+  contradiction; this file was corrected rather than the check relaxed.
 
 ## Verification limits
 
@@ -115,7 +119,8 @@ Append corrections here; do not delete earlier ones.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
 - No agent has run the test suites locally. All test evidence comes from
-  GitHub Actions.
+  GitHub Actions. The MEM-004 unit tests were written in a session with no
+  Node runtime; their only execution is the CI memory job.
 - The fa and ky strings added for EVD-005 are agent translations and have not
   been reviewed by a native speaker.
 - HOT-001 has not been run. No session so far has been free of predecessor
@@ -136,7 +141,8 @@ Append corrections here; do not delete earlier ones.
 ## Next task
 
 The authoritative list is the "Exact next action" section of
-`ai-memory/tasks.md`. In short: finish MEM-004 verification, then run HOT-001
-Agent B in a genuinely separate conversation, then the unblocked lead track
-(I18N-002, REC-002, ADM-AI-001 verification, TEST-001), and ask the user to
-decide D-D, PRIV-001, RT-001 and OPEN-001.
+`ai-memory/tasks.md`. In short: confirm the CI run of the latest commit through
+its own checks page, then run HOT-001 Agent B in a genuinely separate
+conversation, then the unblocked lead track (I18N-002, REC-002, ADM-AI-001
+verification, TEST-001), and ask the user to decide D-D, PRIV-001, RT-001 and
+OPEN-001.
