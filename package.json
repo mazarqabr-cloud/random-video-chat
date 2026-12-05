@@ -1,0 +1,17 @@
+{
+  "name": "random-video-chat",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["packages/contracts", "apps/api", "apps/web"],
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "build": "npm run build --workspace @rvc/contracts && npm run build --workspace @rvc/api && npm run build --workspace @rvc/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "dev:api": "npm run dev --workspace @rvc/api",
+    "dev:web": "npm run dev --workspace @rvc/web",
+    "memory:validate": "node scripts/memory/validate.mjs",
+    "memory:separation": "node scripts/memory/check-separation.mjs"
+  }
+}
