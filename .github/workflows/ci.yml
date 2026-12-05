@@ -130,6 +130,8 @@ jobs:
           }
           run "event validation" "node scripts/memory/validate.mjs"
           run "separation check" "node scripts/memory/check-separation.mjs"
-          run "memory and handoff tests" "node --test scripts/memory/"
+          # Pass test files explicitly. A bare directory argument is not a
+          # reliable test selector across Node versions.
+          run "memory and handoff tests" "node --test scripts/memory/*.test.mjs"
           run "briefing generation" "node scripts/memory/brief.mjs"
           exit $status
