@@ -19,8 +19,8 @@ document changes shape so that nothing can be parsed.
 | BOOT-001 | complete | Verify empty destination and initialize it without touching legacy | Commit `a9c3de3a58c96af300e82e88f43347abfcab3643` read back through GitHub. Events `evt-20261206-backfill-boot-001`, `evt-20261205-backfill-boot-001-b` |
 | REC-001 | complete | Recover legacy requirements, branches, audit, and DB design | `docs/product/REQUIREMENTS.md`; sources reconciled with legacy `project-management/` in APP-REQ-001. Event `evt-20261205-recovery-001` |
 | APP-001 | complete | Build clean web/API/contracts/infrastructure foundation | Commits `d552a66`..`c637582`; CI run 8 on `c637582` passed (exact). Means code exists and builds/tests in CI, not runtime or deployment verification |
-| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests green in the ci memory job, latest exact confirmation run 39 on `012afea` |
-| VER-001 | complete | Observe CI and record checks without overstating results | Runs 1-7 and 9-13 failed; 8 passed. Every later commit mapped to its exact run (table in `current-status.md`). Events `evt-20261206-ver-001`, `-ci-verify-002`..`-004`, `evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001` |
+| MEM-002 | complete | Add schemas, validation, evidence, recorder CLI and briefing | `scripts/memory/*.mjs`; memory unit tests green in the ci memory job, latest exact confirmation run 39 on `012afea`, then run 40 on `e0e71ef` (user-confirmed) |
+| VER-001 | complete | Observe CI and record checks without overstating results | Runs 1-7 and 9-13 failed; 8 passed. Every later commit mapped to its exact run (table in `current-status.md`), through run 40. Events `evt-20261206-ver-001`, `-ci-verify-002`..`-004`, `evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001`, `evt-20261205-ci-run40-verified`, `evt-20261205-ci-run40-correction` |
 | CI-FIX-001 | complete | Fix memory unit-test failure and make test selector explicit | Bearer-token redaction ordering fixed in `5eb126c` (run 14) and `e019b1f` (run 15), both exact. Directory selector hypothesis was false; correction event `evt-20261206-correction-001` appended |
 | APP-REQ-001 | complete | Reconcile requirement classifications and sources with legacy evidence | `docs/product/REQUIREMENTS.md` stack-approval correction; `decisions.md` ARC-003. Event `evt-20261205-backfill-app-req-001` |
 | MEM-003 | complete | Separation check fails on missing `apps/`/`packages/` or zero files scanned; scans Docker/deploy config | Commit `24313c9`, run 23 (exact). Event `evt-20261205-backfill-mem-003`. Dedicated unit tests delivered under MEM-004 |
@@ -42,28 +42,32 @@ document changes shape so that nothing can be parsed.
 | ADM-AI-001 | pending | Confirmed admin AI assistant not found; no AI provider registered | Next action: search `apps/api` and `apps/web` admin code to verify presence; record result as IMPLEMENTED or missing. No code change before verification |
 | TEST-001 | pending | No tests for call/lobby pages or LiveKit grant; no browser/device/deploy tests | Evidence-service tests added in EVD-001; evidence-hold tests in EVD-HOLD-001 and EVD-005. Next action: passphrase-storage regression test for SEC-WEB-001, LiveKit grant unit test |
 | PRIV-001 | blocked | Automatic call recording while jurisdiction, minimum age and privacy terms are NOT RECOVERED | Blocked on user decision. Record only; do not change behaviour without the user |
-| HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | Agent A seeded HOT-001-TASK. Agent B must run in a separate conversation; exact prompt in `ai-memory/HANDOFF-TEST.md`. PREPARED, NOT PASSED. No session so far has been free of predecessor context |
-| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on runs 37 to 39. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
+| HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | Agent A seeded HOT-001-TASK. Agent B must run in a separate conversation; exact prompt in `ai-memory/HANDOFF-TEST.md`. PREPARED, NOT PASSED. No session so far has been free of predecessor context. This is the next action |
+| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on runs 37 to 40. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
+
+## Standing rule (every session, before any task)
+
+Open `https://github.com/mazarqabr-cloud/random-video-chat/commit/<latest main sha>/checks`
+and confirm the `memory`, `app` and `web` jobs succeeded. The last commit
+recorded as verified is `e0e71ef` (run 40, id 47581525453); anything newer is
+unverified until you check it. If the memory job failed, read the step named
+"Validate memory, separation, state and handoff": the state check fails when
+this table and `current-status.md` disagree, when a row marked complete has
+no `task.completed` event, or when either document can no longer be parsed.
+Fix the record, do not weaken the check. Then continue with the list below.
 
 ## Exact next action
 
 Do these in order. Each needs a test and a CI run checked through its own run
 page or `/commit/<sha>/checks` before it may be called complete.
 
-1. Open `https://github.com/mazarqabr-cloud/random-video-chat/commit/<latest main sha>/checks`
-   and confirm the `memory`, `app` and `web` jobs succeeded. The last commit
-   recorded as verified is `012afea` (run 39); anything newer is unverified
-   until you check it. If the memory job failed, read the step named
-   "Validate memory, separation, state and handoff": the state check fails when
-   this table and `current-status.md` disagree, when a row marked complete has
-   no `task.completed` event, or when either document can no longer be parsed.
-   Fix the record, do not weaken the check.
-2. HOT-001: the user runs Agent B in a brand-new conversation using only the
+1. HOT-001: the user runs Agent B in a brand-new conversation using only the
    prompt in `ai-memory/HANDOFF-TEST.md`. A same-session simulation does not
-   count. Record the outcome as a `verification.recorded` event, pass or fail.
-3. Lead track, unblocked, smallest first: I18N-002, then REC-002, then
+   count, and no session with predecessor context may act as Agent B. Record
+   the outcome as a `verification.recorded` event, pass or fail.
+2. Lead track, unblocked, smallest first: I18N-002, then REC-002, then
    ADM-AI-001 verification (read-only, no code change until verified), then
    TEST-001 starting with the SEC-WEB-001 passphrase-storage regression test.
    CI-MAINT-001 can be done at any point; it touches CI only.
-4. Ask the user to decide D-D (blocks EVD-002, EVD-003, EVD-004), PRIV-001,
+3. Ask the user to decide D-D (blocks EVD-002, EVD-003, EVD-004), PRIV-001,
    RT-001 and OPEN-001. Do not decide any of them for the user.

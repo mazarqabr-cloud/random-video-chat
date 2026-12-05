@@ -1,8 +1,8 @@
 # Current status
 
-Last verified: 2026-12-05T23:30:00Z
+Last verified: 2026-12-05T23:45:00Z
 Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
-Last CI-verified commit: 012afeaa7f9d7a82deb688641465edcb3484f2a5 (run #39, app, web and memory pass)
+Last CI-verified commit: e0e71efea80a4ff8426571536a2aadedadceb47b (run #40, app, web and memory pass)
 Branch: main
 
 The commit that writes this file changes only `ai-memory/`, `scripts/memory/`,
@@ -37,15 +37,21 @@ The main branch holds:
   separation check, state-consistency check with structural guards, and unit tests.
 - Product records in `docs/product/`.
 
+MEMORY-RELIABILITY-001 is closed. Its last commit before this closure,
+`e0e71ef`, passed run 40 on all three jobs.
+
 ## CI status
 
 GitHub Actions, `ci.yml`. Three jobs: `app`, `web`, `memory`.
 
 Every commit-to-run association below was read from that run's own page
 (`/actions/runs/<id>`) or the commit's checks page (`/commit/<sha>/checks`),
-both of which name the commit. None is inferred from run-list order. See events
-`evt-20261205-ci-exact-001`, `evt-20261205-ci-exact-closure-001`,
-`evt-20261205-ci-exact-closure-002` and `evt-20261205-mem-005-ci-verified`.
+both of which name the commit, except run 40, which the user confirmed
+independently (event `evt-20261205-ci-run40-correction`). None is inferred
+from run-list order. See events `evt-20261205-ci-exact-001`,
+`evt-20261205-ci-exact-closure-001`, `evt-20261205-ci-exact-closure-002`,
+`evt-20261205-mem-005-ci-verified`, `evt-20261205-ci-run40-verified` and
+`evt-20261205-ci-run40-correction`.
 
 | Commit | Run | Result |
 |---|---|---|
@@ -68,6 +74,7 @@ both of which name the commit. None is inferred from run-list order. See events
 | `0a98c06` | 37 | pass, all three jobs |
 | `12c986d` | 38 | pass |
 | `012afea` (MEM-005) | 39 | pass, all three jobs |
+| `e0e71ef` | 40 (id 47581525453) | pass, all three jobs (user-confirmed) |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
@@ -81,6 +88,9 @@ the state check added by MEM-004 found records that were still mid-sync in
 those commits; the records were fixed, not the check, and run 36 is green.
 Run numbers 34 to 36 follow from the run pages listed in
 `evt-20261205-mission-ci-final-001`.
+
+Commits after `e0e71ef` (the closure commits `66acb8e` and the one that writes
+this file) are unverified when written. Check them on their own run pages.
 
 ## Tasks
 
@@ -132,12 +142,18 @@ Append corrections here; do not delete earlier ones.
   three jobs.
 - 2026-12-05: MEM-005 was recorded as awaiting CI confirmation. Run 39 on
   `012afea` passed all three jobs; the row in `tasks.md` is updated.
+- 2026-12-05: this file named `012afea` (run 39) as the last CI-verified commit
+  and left `e0e71ef` unverified. The user confirmed run 40 on `e0e71ef` passed
+  all three jobs; recorded in `evt-20261205-ci-run40-verified`.
+- 2026-12-05: `evt-20261205-ci-run40-verified` says the run 40 result was
+  read from the run page by an agent. It was user-confirmed. Corrected by the
+  appended event `evt-20261205-ci-run40-correction`; the original is unchanged.
 
 ## Verification limits
 
 - Job logs require sign-in and were not read. Job-level pass/fail comes from
   run pages and commit checks pages, which name the commit; step-level output
-  was not read.
+  was not read. Run 40 is user-confirmed, not agent-read.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
 - No agent has run the test suites locally. All test evidence comes from
@@ -170,8 +186,8 @@ Append corrections here; do not delete earlier ones.
 ## Next task
 
 The authoritative list is the "Exact next action" section of
-`ai-memory/tasks.md`. In short: confirm the CI run of the latest commit on its
-own run page, then run HOT-001 Agent B in a genuinely separate conversation,
-then the unblocked lead track (I18N-002, REC-002, ADM-AI-001 verification,
-TEST-001, CI-MAINT-001), and ask the user to decide D-D, PRIV-001, RT-001 and
-OPEN-001.
+`ai-memory/tasks.md`. In short: run HOT-001 Agent B in a genuinely separate
+conversation, then the unblocked lead track (I18N-002, REC-002, ADM-AI-001
+verification, TEST-001, CI-MAINT-001), and ask the user to decide D-D,
+PRIV-001, RT-001 and OPEN-001. Standing rule for every session: confirm the CI
+run of the latest commit on its own run page before trusting this file.
