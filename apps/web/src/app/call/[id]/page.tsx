@@ -61,7 +61,7 @@ function Call() {
       connected.localParticipant.trackPublications.forEach((p) => { if (p.track?.mediaStreamTrack) tracks.push(p.track.mediaStreamTrack); });
       connected.remoteParticipants.forEach((participant) => participant.trackPublications.forEach((p) => { if (p.track?.mediaStreamTrack) tracks.push(p.track.mediaStreamTrack); }));
       if (tracks.length === 0) return;
-      // The passphrase is requested once per session from the user and held in memory only.
+      // The passphrase is requested once per page load from the user and held in memory only.
       const passphrase = sessionPassphrase();
       if (!passphrase) return;
       const recorder = new EncryptedRecorder(new IndexedDbStore(), id);
@@ -130,15 +130,19 @@ function Call() {
   );
 }
 
-/** The recovery passphrase is held for the browser session only and never stored. */
+/**
+ * The recovery passphrase is held in memory for the life of the page only and
+ * is never written to any browser storage (audit finding SEC-WEB-001: it was
+ * previously kept in sessionStorage, readable by any script on the origin).
+ */
+let heldPassphrase: string | null = null;
+
 function sessionPassphrase(): string | null {
-  const key = 'rvc.session.pass';
-  let value = sessionStorage.getItem(key);
-  if (!value) {
-    value = window.prompt('Recovery passphrase for your encrypted recordings') ?? '';
-    if (value) sessionStorage.setItem(key, value);
+  if (!heldPassphrase) {
+    const value = window.prompt('Recovery passphrase for your encrypted recordings') ?? '';
+    heldPassphrase = value || null;
   }
-  return value || null;
+  return heldPassphrase;
 }
 
 export default function Page() { return <RequireAuth><Call /></RequireAuth>; }
