@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { holdAsEvidence, type MetadataStore } from './evidence-hold';
+import { holdAsEvidence, tryHoldAsEvidence, type MetadataStore } from './evidence-hold';
 import { selectForDeletion, selectForQuotaRelief, type RecordingMetadata } from './archive';
 
 const entry = (id: string, over: Partial<RecordingMetadata> = {}): RecordingMetadata => ({
@@ -39,5 +39,19 @@ describe('holdAsEvidence', () => {
     const store = memoryStore([entry('1', { evidenceHold: true })]);
     await holdAsEvidence(store, '1');
     expect(store.writes).toBe(0);
+  });
+});
+
+describe('tryHoldAsEvidence', () => {
+  it('reports a local storage failure so the UI can warn the user', async () => {
+    const store: MetadataStore = {
+      async listMetadata() { throw new Error('IndexedDB unavailable'); },
+      async putMetadata() { throw new Error('unexpected write'); },
+    };
+    expect(await tryHoldAsEvidence(store, '1')).toEqual({ status: 'failed' });
+  });
+
+  it('distinguishes a missing local recording from a storage failure', async () => {
+    expect(await tryHoldAsEvidence(memoryStore([]), 'missing')).toEqual({ status: 'not-found' });
   });
 });

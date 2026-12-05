@@ -43,6 +43,8 @@
   "report.evidenceNote": "Your encrypted recording of this conversation is attached automatically.",
   "report.success": "Report submitted. Our team will review it.",
   "report.duplicate": "You already reported this conversation.",
+  "report.evidenceHold.failed": "The report was submitted, but this device could not protect its local recording from automatic deletion. Keep this tab open and avoid clearing site data.",
+  "report.evidenceHold.not-found": "The report was submitted, but no local recording was found on this device to protect as evidence.",
   "category.nudity_sexual_exposure": "Nudity or sexual exposure",
   "category.racism_racial_abuse": "Racism or racial abuse",
   "category.harassment_threats": "Harassment or threats",

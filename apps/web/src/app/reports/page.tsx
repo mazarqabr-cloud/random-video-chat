@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import type { ConversationSummary, ViolationCategory } from '@rvc/contracts';
 import { api, ApiError } from '@/lib/api';
 import { IndexedDbStore } from '@/lib/recording/recorder';
-import { holdAsEvidence } from '@/lib/recording/evidence-hold';
+import { tryHoldAsEvidence } from '@/lib/recording/evidence-hold';
 import { useI18n } from '../providers';
 import { Nav } from '@/components/Nav';
 import { RequireAuth } from '@/components/RequireAuth';
@@ -17,6 +17,7 @@ function Reports() {
   const [categoryKey, setCategoryKey] = useState('');
   const [description, setDescription] = useState('');
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const [evidenceWarning, setEvidenceWarning] = useState<string | null>(null);
 
   useEffect(() => {
     api.recentConversations().then(setConversations).catch(() => undefined);
@@ -26,11 +27,15 @@ function Reports() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     setMessage(null);
+    setEvidenceWarning(null);
     try {
       // The server derives the reported user from the conversation.
       const { report } = await api.createReport({ conversationId, categoryKey, description: description || undefined });
       // Protect the local recording from rolling deletion (EVD-HOLD-001).
-      await holdAsEvidence(new IndexedDbStore(), conversationId).catch(() => null);
+      // Reporting already succeeded, so warn separately instead of showing a
+      // generic submission failure that could encourage a duplicate retry.
+      const hold = await tryHoldAsEvidence(new IndexedDbStore(), conversationId);
+      if (hold.status !== 'held') setEvidenceWarning(t(`report.evidenceHold.${hold.status}`));
       // KNOWN GAP (EVD-002): the encrypted evidence is not uploaded yet. The
       // upload format depends on undecided legacy decision D-D (evidence
       // encryption and moderator-access protocol). Do not add an upload here
@@ -67,6 +72,7 @@ function Reports() {
         </label>
         <p className="muted">{t('report.evidenceNote')}</p>
         {message && <p className={message.kind === 'error' ? 'error' : undefined} role="status">{message.text}</p>}
+        {evidenceWarning && <p className="error" role="alert">{evidenceWarning}</p>}
         <button type="submit">{t('report.submit')}</button>
       </form>
     </main>

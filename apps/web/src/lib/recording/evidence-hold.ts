@@ -5,6 +5,11 @@ export interface MetadataStore {
   putMetadata(meta: RecordingMetadata): Promise<void>;
 }
 
+export type EvidenceHoldResult =
+  | { status: 'held'; entry: RecordingMetadata }
+  | { status: 'not-found' }
+  | { status: 'failed' };
+
 /**
  * Marks the local recording of a reported conversation as evidence so the
  * rolling archive and quota relief never delete it (confirmed requirement:
@@ -19,4 +24,19 @@ export async function holdAsEvidence(store: MetadataStore, conversationId: strin
   const held: RecordingMetadata = { ...entry, evidenceHold: true };
   await store.putMetadata(held);
   return held;
+}
+
+/**
+ * UI-safe wrapper. Reporting has already succeeded when this runs, so a local
+ * storage error must not turn the submission into a generic failure that
+ * encourages a duplicate retry. Return an explicit status so the UI can warn
+ * the user while preserving the server-created report.
+ */
+export async function tryHoldAsEvidence(store: MetadataStore, conversationId: string): Promise<EvidenceHoldResult> {
+  try {
+    const entry = await holdAsEvidence(store, conversationId);
+    return entry ? { status: 'held', entry } : { status: 'not-found' };
+  } catch {
+    return { status: 'failed' };
+  }
 }
