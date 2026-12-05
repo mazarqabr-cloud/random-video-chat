@@ -5,14 +5,15 @@ import { UsersService } from '../../modules/users/users.service';
 import { IS_PUBLIC } from '../decorators';
 
 export interface AccessTokenPayload {
-  sub: string;
-  sv: number;
+  sub: string; // user id
+  fid: string; // refresh-token family (session) id
+  sv: number; // user session version
 }
 
 /**
- * Verifies the token and then rechecks the live user record and session
- * version, so suspension, ban, logout and role change take effect at once
- * (legacy audit SEC-05 and SEC-09).
+ * Verifies the token, then rechecks the live user and session on every request.
+ * Suspension, ban, deletion, logout (family revoked) and a session-version bump
+ * therefore take effect immediately (legacy audit SEC-05 and SEC-09).
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -23,10 +24,7 @@ export class JwtAuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, [context.getHandler(), context.getClass()]);
     if (isPublic) return true;
 
     const req = context.switchToHttp().getRequest();
@@ -40,11 +38,10 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid token');
     }
 
-    const user = await this.users.findActiveById(payload.sub);
-    if (!user) throw new UnauthorizedException('Account unavailable');
-    if (user.sessionVersion !== payload.sv) throw new UnauthorizedException('Session revoked');
+    const user = await this.users.findActiveSession(payload.sub, payload.fid);
+    if (!user || user.session_version !== payload.sv) throw new UnauthorizedException('Session ended');
 
-    req.user = { id: user.id, role: user.role, status: user.status };
+    req.user = { id: user.id, role: user.role, status: user.status, familyId: payload.fid };
     return true;
   }
 }

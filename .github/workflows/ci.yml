@@ -1,0 +1,68 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: chat
+          POSTGRES_PASSWORD: chat
+          POSTGRES_DB: chat
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U chat -d chat" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      CI: "1"
+      NODE_ENV: test
+      DATABASE_URL: postgresql://chat:chat@127.0.0.1:5432/chat
+      REDIS_URL: redis://127.0.0.1:6379
+      JWT_SECRET: ci-only-secret-ci-only-secret-ci-only-secret
+      CORS_ORIGINS: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build --workspace @rvc/contracts
+      - run: npm run typecheck --workspace @rvc/api
+      - run: npm run build --workspace @rvc/api
+      - run: npm run migrate --workspace @rvc/api
+      - run: npm run test --workspace @rvc/contracts
+      - run: npm run test --workspace @rvc/api
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build --workspace @rvc/contracts
+      - run: npm run typecheck --workspace @rvc/web
+      - run: npm run test --workspace @rvc/web
+      - run: npm run build --workspace @rvc/web
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:3001
+
+  memory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/memory/validate.mjs
+      - run: node scripts/memory/check-separation.mjs
