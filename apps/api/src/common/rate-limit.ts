@@ -1,20 +1,23 @@
-import { CanActivate, ExecutionContext, HttpException, HttpStatus, Injectable, SetMetadata } from '@nestjs/common';
+import { CanActivate, ExecutionContext, HttpException, HttpStatus, Inject, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { APP_CONFIG, AppConfig } from '../config/env.validation';
 
 const KEY = 'rateLimit';
 export const RateLimit = (limit: number, windowSeconds: number) => SetMetadata(KEY, { limit, windowSeconds });
 
 /**
  * Fixed-window limiter, per process. Adequate for a single instance; replace
- * with a Redis-backed store before scaling horizontally (see ai-memory/decisions.md).
+ * with a shared store before running several API instances.
+ * Disabled under NODE_ENV=test so suites can create many accounts from one IP.
  */
 @Injectable()
 export class RateLimitGuard implements CanActivate {
   private readonly hits = new Map<string, { count: number; resetAt: number }>();
 
-  constructor(private readonly reflector: Reflector) {}
+  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig, private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (this.config.nodeEnv === 'test') return true;
     const rule = this.reflector.getAllAndOverride<{ limit: number; windowSeconds: number } | undefined>(KEY, [
       context.getHandler(),
       context.getClass(),

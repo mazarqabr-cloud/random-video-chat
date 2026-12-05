@@ -1,14 +1,18 @@
 import 'dotenv/config';
-import { migrate } from './migrate';
+import { migrate, resolveMigrationsDir } from './migrate';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
   console.error('DATABASE_URL is required');
   process.exit(1);
 }
-migrate(url)
-  .then((applied) => console.log(applied.length ? `Applied: ${applied.join(', ')}` : 'Database is up to date'))
-  .catch((err) => {
-    console.error(err);
-    process.exit(1);
-  });
+
+(async () => {
+  const dir = await resolveMigrationsDir();
+  console.log(`Using migrations in ${dir}`);
+  const applied = await migrate(url, dir);
+  console.log(applied.length ? `Applied: ${applied.join(', ')}` : 'Database is up to date');
+})().catch((err) => {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+});
