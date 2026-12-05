@@ -2,6 +2,14 @@
  * Fail fast on invalid configuration. Production must not silently fall back
  * to development defaults (legacy audit CFG-02 and CFG-04).
  */
+export interface S3Config {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  accessKeyId: string;
+  secretAccessKey: string;
+}
+
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   host: string;
@@ -18,6 +26,8 @@ export interface AppConfig {
   google: { clientId: string; clientSecret: string; redirectUri: string } | null;
   livekit: { url: string; apiKey: string; apiSecret: string } | null;
   evidenceDriver: 'memory' | 's3';
+  /** Present and fully validated whenever evidenceDriver is 's3'. */
+  s3?: S3Config | null;
   aiProvider: string;
   recordingArchiveLimit: number;
 }
@@ -84,6 +94,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (isProd && evidenceDriver !== 's3') fail('EVIDENCE_DRIVER must be s3 in production');
   if (isProd && !livekit) fail('LiveKit configuration is required in production');
 
+  let s3: S3Config | null = null;
+  if (evidenceDriver === 's3') {
+    const missing = ['S3_ENDPOINT', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'].filter((key) => !env[key]);
+    if (missing.length > 0) fail(`${missing.join(', ')} must be set when EVIDENCE_DRIVER=s3`);
+    s3 = {
+      endpoint: parseOrigin(env.S3_ENDPOINT as string, 'S3_ENDPOINT'),
+      region: env.S3_REGION && env.S3_REGION !== '' ? env.S3_REGION : 'auto',
+      bucket: env.S3_BUCKET as string,
+      accessKeyId: env.S3_ACCESS_KEY_ID as string,
+      secretAccessKey: env.S3_SECRET_ACCESS_KEY as string,
+    };
+  }
+
   return {
     nodeEnv,
     host: env.HOST ?? '127.0.0.1',
@@ -100,6 +123,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     google,
     livekit,
     evidenceDriver,
+    s3,
     aiProvider: env.AI_PROVIDER ?? 'disabled',
     recordingArchiveLimit: intInRange(env.RECORDING_ARCHIVE_LIMIT, 'RECORDING_ARCHIVE_LIMIT', 1, 100, 10),
   };

@@ -32,4 +32,25 @@ describe('loadConfig', () => {
   it('rejects an origin that carries a path', () => {
     expect(() => loadConfig({ ...base, CORS_ORIGINS: 'https://a.example/app' } as NodeJS.ProcessEnv)).toThrow(/origin/);
   });
+
+  it('requires S3 settings when the evidence driver is s3', () => {
+    expect(() => loadConfig({ ...base, EVIDENCE_DRIVER: 's3' } as NodeJS.ProcessEnv)).toThrow(/S3_ENDPOINT/);
+    expect(() => loadConfig({ ...base, EVIDENCE_DRIVER: 's3', S3_ENDPOINT: 'https://s.example', S3_BUCKET: 'b', S3_ACCESS_KEY_ID: 'id' } as NodeJS.ProcessEnv)).toThrow(/S3_SECRET_ACCESS_KEY/);
+  });
+
+  it('loads S3 settings with auto as the default region', () => {
+    const cfg = loadConfig({
+      ...base,
+      EVIDENCE_DRIVER: 's3',
+      S3_ENDPOINT: 'https://s.example',
+      S3_BUCKET: 'b',
+      S3_ACCESS_KEY_ID: 'id',
+      S3_SECRET_ACCESS_KEY: 'secret',
+    } as NodeJS.ProcessEnv);
+    expect(cfg.s3).toEqual({ endpoint: 'https://s.example', region: 'auto', bucket: 'b', accessKeyId: 'id', secretAccessKey: 'secret' });
+  });
+
+  it('does not require S3 settings for the memory driver', () => {
+    expect(loadConfig({ ...base } as NodeJS.ProcessEnv).s3).toBeNull();
+  });
 });
