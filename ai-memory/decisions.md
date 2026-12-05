@@ -54,3 +54,20 @@ This file is append-only by section. Supersede a decision with a new section; do
 - Date: 2026-12-06
 - Decision: the two-agent handoff test is recorded as PREPARED, not PASSED. The unit test in `scripts/memory/memory.test.mjs` that models Agent B is a simulation of the data flow and must never be reported as an independent test.
 - Honest limitation: GitHub cannot restart an agent after an execution or context limit. Continuation is manual: the user opens a new conversation pointing at this repository.
+
+## EVD-SIGN-001 SigV4 presigning without a new dependency
+
+- Status: accepted (technical, within approved ARC-003 S3-compatible storage)
+- Date: 2026-12-06
+- Decision: evidence upload URLs are signed by `apps/api/src/modules/evidence/s3-presign.ts`, a SigV4 query presigner built on `node:crypto`, instead of adding an AWS SDK package.
+- Reason: avoids a stack/library choice that would need user approval; the algorithm is a published standard and the unit test reproduces the AWS documentation example signature.
+- Limitation: not yet exercised against a real S3, R2 or MinIO bucket. A presigned PUT cannot enforce size (EVD-003). Switching to the official SDK later is acceptable and would be a PROPOSED change.
+
+## EVD-002-BLOCK evidence upload waits for legacy decision D-D
+
+- Status: PROPOSED (agent judgement; the user may overrule)
+- Date: 2026-12-06
+- Evidence: `docs/product/REQUIREMENTS.md` lists "Evidence encryption and moderator-access protocol (legacy roadmap decision D-D)" as UNDECIDED and "Evidence media format, maximum upload size" as NOT RECOVERED. Local recordings are AES-GCM encrypted with wrapped on-device keys that the confirmed requirements say never reach the server.
+- Decision: do not implement the recording upload in the report flow until the user decides D-D. Only the local evidence hold (EVD-HOLD-001) is implemented.
+- Consequence: a submitted report currently reaches `under_review` without a server-side evidence object. The confirmed requirement "retrieves recording evidence automatically" is therefore NOT met.
+- Question for the user: how should reported evidence be encrypted for upload, and how does a moderator obtain the key? What media format and maximum size?

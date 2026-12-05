@@ -1,7 +1,7 @@
 # Current status
 
-Last verified: 2026-12-05T21:30:00Z
-Last verified code HEAD: 0e5875966171b273aa51a662834769718bc070a3
+Last verified: 2026-12-05T21:37:30Z
+Last verified code HEAD: 6677efc5ef2b1c9872e90f80c298a238339c35ec
 Branch: main
 
 The commit that writes this file changes only `ai-memory/` files. If
@@ -15,8 +15,8 @@ this and previous commits.
 
 The main branch holds:
 - Monorepo with workspaces `packages/contracts`, `apps/api`, `apps/web`.
-- NestJS API with auth, location, matching, calls, reporting, moderation, admin
-  and AI gateway modules; database migrations; integration spec.
+- NestJS API with auth, location, matching, calls, reporting, evidence,
+  moderation, admin and AI gateway modules; database migrations; integration spec.
 - Next.js web app with i18n, RTL, encrypted recording engine, call engine and PWA.
 - Agent memory system: scripts, schema, validator, CLI, briefing generator,
   separation check and unit tests.
@@ -29,18 +29,19 @@ GitHub Actions, `ci.yml`. Three jobs: `app`, `web`, `memory`.
 - Runs #9-#13: FAIL in the memory job. Root cause: in `scripts/memory/lib.mjs`
   the generic `key: value` redaction rule ran before the bearer rule and left
   the token in `Authorization: Bearer <token>`. Fixed in `5eb126c`/`e019b1f`.
-- Runs #14-#24: PASS. #14 and #15 confirmed by label; #16-#24 (through
-  `0e58759`) mapped by order on the run list, not by opening each run.
+- 14 consecutive PASS runs covering `5eb126c` through `6677efc`. #14 and #15
+  confirmed by label; the rest mapped by order on the run list, not by
+  opening each run (see event `evt-20261206-ci-verify-003`).
 - The memory commit that wrote this file has not been checked yet. Check it.
 
 ## Tasks
 
 See `ai-memory/tasks.md` for the full table with next actions.
 - Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001,
-  APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001.
-- Pending: EVD-001 (highest priority code task), REC-001-GAP, REC-002,
-  I18N-002, RL-001, ADM-AI-001, TEST-001, MEM-004, HOT-001.
-- Blocked: EVD-002 (on EVD-001), RT-001 and PRIV-001 (on user decisions).
+  APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001.
+- Pending: EVD-003, EVD-004, EVD-005, REC-001-GAP, REC-002, I18N-002, RL-001,
+  ADM-AI-001, TEST-001, MEM-004, HOT-001.
+- Blocked on user decisions: EVD-002 (D-D), RT-001, PRIV-001.
 
 ## Stale record corrections
 
@@ -55,19 +56,23 @@ See `ai-memory/tasks.md` for the full table with next actions.
   c637582), CI runs, or task completions. Backfill events appended.
 - `task_id: "bootstrap"` in the original event did not match `BOOT-001`; a
   backfill completion event closes the gap.
-- This file previously named HEAD `ef4ceba` and run #16 as queued. Updated to
-  `0e58759` and runs #14-#24.
+- This file previously named code HEAD `0e58759` and listed EVD-002 as blocked
+  only on EVD-001. Updated: EVD-001 is done; EVD-002 is blocked on D-D.
+- `docs/product/REQUIREMENTS.md` "Implementation status" still says only run
+  #8 has passed. That paragraph is stale; this file is authoritative for CI.
 
 ## Verification limits
 
 - Job logs require sign-in and were not read. CI results come from the run
   list page only.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
-  server or deployment test has been recorded in any session.
+  server, real S3 bucket or deployment test has been recorded in any session.
 - No local install or test run has been done by the lead recovery agent.
 
 ## Open user decisions
 
+- D-D: evidence encryption and moderator-access protocol, evidence media
+  format and maximum upload size. Blocks EVD-002 (automatic evidence upload).
 - PRIV-001: legal jurisdiction, minimum user age and privacy terms for
   automatic call recording (NOT RECOVERED).
 - RT-001: polling vs `/ws/v1` WebSocket for the lobby.
@@ -77,7 +82,8 @@ See `ai-memory/tasks.md` for the full table with next actions.
 
 ## Next task
 
-1. HOT-001: run Agent B in a new conversation using the prompt in
+1. HOT-001: the user runs Agent B in a new conversation using the prompt in
    `ai-memory/HANDOFF-TEST.md`.
-2. EVD-001: replace the hand-made evidence upload signature with real AWS SigV4
-   presigning, with a unit test. Library choice is PROPOSED until approved.
+2. Lead track, unblocked, smallest first: EVD-005, I18N-002, REC-002, MEM-004,
+   then ADM-AI-001 verification. Each needs a test and a checked CI run.
+3. Ask the user for D-D, PRIV-001 and RT-001.
