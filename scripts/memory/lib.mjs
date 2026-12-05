@@ -10,6 +10,9 @@ export const EVENT_TYPES = [
 ];
 export const REQUIRED = ['schema_version', 'id', 'timestamp', 'agent', 'task_id', 'type', 'capture', 'summary'];
 
+// Order matters. Specific credential shapes must be redacted before the generic
+// `key: value` rule, otherwise that rule consumes only the scheme word (for
+// example "Bearer") and leaves the actual secret in the text.
 const SECRET_PATTERNS = [
   [/gh[pousr]_[A-Za-z0-9]{20,}/g, '[REDACTED:github-token]'],
   [/github_pat_[A-Za-z0-9_]{20,}/g, '[REDACTED:github-token]'],
@@ -19,8 +22,8 @@ const SECRET_PATTERNS = [
   [/xox[baprs]-[A-Za-z0-9-]{10,}/g, '[REDACTED:slack-token]'],
   [/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, '[REDACTED:jwt]'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[REDACTED:private-key]'],
+  [/(\b(?:bearer|basic|token)\s+)[A-Za-z0-9._~+/=-]{12,}/gi, '$1[REDACTED]'],
   [/(\b(?:password|passwd|secret|token|api[_-]?key|authorization)\b\s*[:=]\s*)("[^"]+"|'[^']+'|[^\s,;]+)/gi, '$1[REDACTED]'],
-  [/(bearer\s+)[A-Za-z0-9._~+/-]{12,}/gi, '$1[REDACTED]'],
 ];
 
 /** Redacts credentials from any string. Returns the clean text and a redaction count. */
