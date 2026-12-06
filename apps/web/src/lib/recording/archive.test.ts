@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   canBeEvidence, countsTowardArchive, isEligibleForRollingDelete,
-  reconcileOnStartup, selectForDeletion, selectForQuotaRelief, type RecordingMetadata,
+  reconcileOnStartup, selectForDeletion, selectForQuotaRelief, selectForServerLimit,
+  type RecordingMetadata,
 } from './archive';
 
 const entry = (id: string, over: Partial<RecordingMetadata> = {}): RecordingMetadata => ({
@@ -43,5 +44,32 @@ describe('rolling archive', () => {
     expect(reconciled.state).toBe('incomplete');
     expect(reconciled.endedAt).not.toBeNull();
     expect(canBeEvidence(reconciled)).toBe(false);
+  });
+});
+
+describe('server-configured archive limit (REC-002)', () => {
+  const entries = ['1', '2', '3', '4'].map((id) => entry(id));
+
+  it('applies the server limit exactly, whatever it is', () => {
+    expect(selectForServerLimit(entries, 2).map((e) => e.conversationId)).toEqual(['1', '2']);
+    expect(selectForServerLimit(entries, 4)).toEqual([]);
+    expect(selectForServerLimit(entries, 1).map((e) => e.conversationId)).toEqual(['1', '2', '3']);
+  });
+
+  it('does not fall back to the old hard-coded 10 when the limit is unknown', () => {
+    const eleven = Array.from({ length: 11 }, (_, i) => entry(String(i + 1)));
+    expect(selectForDeletion(eleven, 10)).toHaveLength(1);
+    expect(selectForServerLimit(eleven, null)).toEqual([]);
+  });
+
+  it('deletes nothing for a limit the server could never issue', () => {
+    expect(selectForServerLimit(entries, 0)).toEqual([]);
+    expect(selectForServerLimit(entries, -1)).toEqual([]);
+    expect(selectForServerLimit(entries, 2.5)).toEqual([]);
+  });
+
+  it('still protects evidence holds when pruning to the server limit', () => {
+    const held = [entry('1', { evidenceHold: true }), entry('2'), entry('3')];
+    expect(selectForServerLimit(held, 1).map((e) => e.conversationId)).toEqual(['2', '3']);
   });
 });

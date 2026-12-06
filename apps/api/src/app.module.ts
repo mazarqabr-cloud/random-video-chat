@@ -20,6 +20,7 @@ import { AiGatewayModule } from './modules/ai-gateway/ai-gateway.module';
 import { MaintenanceModule } from './modules/maintenance/maintenance.module';
 import { HealthController } from './modules/health/health.controller';
 import { I18nController } from './modules/i18n/i18n.controller';
+import { ClientConfigController } from './modules/config/client-config.controller';
 
 @Module({
   imports: [
@@ -45,7 +46,7 @@ import { I18nController } from './modules/i18n/i18n.controller';
     AdminModule,
     MaintenanceModule,
   ],
-  controllers: [HealthController, I18nController],
+  controllers: [HealthController, I18nController, ClientConfigController],
   providers: [
     { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },

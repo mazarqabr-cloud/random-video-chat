@@ -1,6 +1,6 @@
 'use client';
 
-import type { ApiErrorBody, AuthTokens, ConversationSummary, LocationValue, MatchFilters, MatchStatus, MediaGrant, ReportSummary, SelfUser, ViolationCategory, EvidenceUploadTicket } from '@rvc/contracts';
+import type { ApiErrorBody, AuthTokens, ClientConfig, ConversationSummary, LocationValue, MatchFilters, MatchStatus, MediaGrant, ReportSummary, SelfUser, ViolationCategory, EvidenceUploadTicket } from '@rvc/contracts';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:3001';
 
@@ -47,6 +47,8 @@ async function refresh(): Promise<AuthTokens | null> {
 export const api = {
   refresh,
   googleUrl: () => `${BASE}/api/v1/auth/google`,
+  /** Server-authoritative settings, including the recording archive limit (REC-002). */
+  clientConfig: () => call<ClientConfig>('/config'),
   register: async (username: string, password: string) => {
     const tokens = await call<AuthTokens>('/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
     setAccessToken(tokens.accessToken);

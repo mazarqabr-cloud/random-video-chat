@@ -6,12 +6,10 @@ import { Room, RoomEvent, Track, type RemoteTrack } from 'livekit-client';
 import { api } from '@/lib/api';
 import { detectFromWindow } from '@/lib/recording/capability';
 import { EncryptedRecorder, IndexedDbStore } from '@/lib/recording/recorder';
-import { selectForDeletion } from '@/lib/recording/archive';
+import { selectForServerLimit } from '@/lib/recording/archive';
 import { useI18n } from '../../providers';
 import { RequireAuth } from '@/components/RequireAuth';
 import { PassphraseForm } from '@/components/PassphraseForm';
-
-const ARCHIVE_LIMIT = 10;
 
 /** asking: waiting for the passphrase; on: recording; declined: user said no. */
 type RecordingState = 'pending' | 'asking' | 'on' | 'declined' | 'failed' | 'unsupported';
@@ -24,6 +22,11 @@ function Call() {
   const remoteRef = useRef<HTMLVideoElement>(null);
   const roomRef = useRef<Room | null>(null);
   const recorderRef = useRef<EncryptedRecorder | null>(null);
+  /**
+   * Server-configured rolling-archive limit (REC-002). null means the value
+   * could not be fetched; the client then prunes nothing rather than guessing.
+   */
+  const archiveLimitRef = useRef<number | null>(null);
   const [muted, setMuted] = useState(false);
   const [cameraOff, setCameraOff] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
@@ -47,6 +50,10 @@ function Call() {
 
     async function begin() {
       try {
+        // Archive housekeeping must follow the server's limit, not a constant.
+        // A failure here never blocks the call; it only disables pruning.
+        const config = await api.clientConfig().catch(() => null);
+        archiveLimitRef.current = config?.recordingArchiveLimit ?? null;
         const grant = await api.grant(id);
         await room.connect(grant.url, grant.token);
         await room.localParticipant.enableCameraAndMicrophone();
@@ -68,7 +75,7 @@ function Call() {
         await recorder.stop().catch(() => undefined);
         const store = new IndexedDbStore();
         const all = await store.listMetadata().catch(() => []);
-        for (const old of selectForDeletion(all, ARCHIVE_LIMIT)) await store.deleteRecording(old).catch(() => undefined);
+        for (const old of selectForServerLimit(all, archiveLimitRef.current)) await store.deleteRecording(old).catch(() => undefined);
       }
       await api.endCall(id).catch(() => undefined);
       room.disconnect();

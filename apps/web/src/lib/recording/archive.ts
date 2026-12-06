@@ -35,6 +35,16 @@ export function selectForDeletion(entries: RecordingMetadata[], limit: number): 
     .slice(0, overflow);
 }
 
+/**
+ * The archive limit is server configuration (REC-002). When it could not be
+ * fetched the client deletes nothing: a guessed limit could destroy a
+ * recording the server would have kept. There is no client-side default.
+ */
+export function selectForServerLimit(entries: RecordingMetadata[], limit: number | null): RecordingMetadata[] {
+  if (limit === null || !Number.isInteger(limit) || limit < 1) return [];
+  return selectForDeletion(entries, limit);
+}
+
 /** Under storage pressure, free the oldest eligible recordings first. */
 export function selectForQuotaRelief(entries: RecordingMetadata[], bytesNeeded: number): RecordingMetadata[] {
   const selected: RecordingMetadata[] = [];

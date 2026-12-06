@@ -100,3 +100,12 @@ export interface ModerationAssessment {
   summary: string;
   requiresHumanReview: boolean;
 }
+
+/**
+ * Server-authoritative settings the web client must not hard-code (REC-002).
+ * Public: it carries no user data and the client needs it before any call.
+ */
+export interface ClientConfig {
+  /** Maximum number of complete local recordings kept in the rolling archive. */
+  recordingArchiveLimit: number;
+}
