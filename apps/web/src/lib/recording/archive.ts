@@ -1,4 +1,5 @@
 import type { WrappedKey } from './crypto';
+import { resolveArchiveLimit } from './archive-limit-store';
 
 export type RecordingState = 'recording' | 'complete' | 'incomplete' | 'failed';
 
@@ -36,13 +37,16 @@ export function selectForDeletion(entries: RecordingMetadata[], limit: number): 
 }
 
 /**
- * The archive limit is server configuration (REC-002). When it could not be
- * fetched the client deletes nothing: a guessed limit could destroy a
- * recording the server would have kept. There is no client-side default.
+ * The archive limit is server configuration (REC-002). A freshly fetched valid
+ * limit is remembered on this device and reused when the server is unreachable
+ * (REC-003). When no valid value has ever been received the client deletes
+ * nothing: a guessed limit could destroy a recording the server would have
+ * kept. There is no client-side default.
  */
 export function selectForServerLimit(entries: RecordingMetadata[], limit: number | null): RecordingMetadata[] {
-  if (limit === null || !Number.isInteger(limit) || limit < 1) return [];
-  return selectForDeletion(entries, limit);
+  const effective = resolveArchiveLimit(limit);
+  if (effective === null) return [];
+  return selectForDeletion(entries, effective);
 }
 
 /** Under storage pressure, free the oldest eligible recordings first. */
