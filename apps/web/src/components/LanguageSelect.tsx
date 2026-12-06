@@ -1,24 +1,24 @@
 'use client';
 
-import { SUPPORTED_LOCALES } from '@rvc/contracts';
-import { AUTOMATIC, CATALOGUES } from '@/i18n';
+import { SELECTABLE_LOCALES } from '@rvc/contracts';
 import { useI18n } from '@/app/providers';
 
-const display = (code: string): string => {
+/** Native names, so a reader of that language recognises their own entry. */
+const NATIVE_NAME: Record<string, string> = { en: 'English', fa: 'فارسی' };
+
+const label = (code: string): string => {
+  if (NATIVE_NAME[code]) return NATIVE_NAME[code];
   try { return new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code; } catch { return code; }
 };
 
 export function LanguageSelect() {
-  const { t, preference, setPreference } = useI18n();
+  const { t, locale, setPreference } = useI18n();
   return (
-    <label>
+    <label htmlFor="language-select">
       {t('settings.language')}
-      <select value={preference} onChange={(e) => setPreference(e.target.value)}>
-        <option value={AUTOMATIC}>{t('settings.languageAuto')}</option>
-        {SUPPORTED_LOCALES.map((code) => (
-          <option key={code} value={code}>
-            {display(code)} ({code}){CATALOGUES[code] ? '' : ' - English UI'}
-          </option>
+      <select id="language-select" value={locale} onChange={(e) => setPreference(e.target.value)}>
+        {SELECTABLE_LOCALES.map((code) => (
+          <option key={code} value={code}>{label(code)}</option>
         ))}
       </select>
     </label>

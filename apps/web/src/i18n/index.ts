@@ -1,18 +1,22 @@
-import { DEFAULT_LOCALE, Locale, TRANSLATED_LOCALES, directionOf, isSupportedLocale, resolveLocale } from '@rvc/contracts';
+import {
+  DEFAULT_LOCALE, Locale, SELECTABLE_LOCALES, TRANSLATED_LOCALES, directionOf, isSupportedLocale,
+} from '@rvc/contracts';
 import en from './messages/en.json';
 import fa from './messages/fa.json';
-import ky from './messages/ky.json';
 
 export type Messages = Record<string, string>;
 
-/** Adding a language: add a catalogue here and register the locale in contracts. */
-export const CATALOGUES: Partial<Record<Locale, Messages>> = { en, fa, ky };
+/**
+ * Shipped catalogues. Adding a language: add the JSON file, import it here and
+ * register the code in SELECTABLE_LOCALES and TRANSLATED_LOCALES in contracts.
+ * No other change is needed anywhere in the app.
+ */
+export const CATALOGUES: Partial<Record<Locale, Messages>> = { en, fa };
 
 export const LANGUAGE_PREFERENCE_KEY = 'rvc.locale';
-export const AUTOMATIC = 'auto';
 
 export function messagesFor(locale: Locale): Messages {
-  // English is the fallback for any missing key or untranslated locale.
+  // English is the fallback for any missing key or unshipped locale.
   return { ...(CATALOGUES.en as Messages), ...(CATALOGUES[locale] ?? {}) };
 }
 
@@ -21,13 +25,14 @@ export function translate(messages: Messages, key: string): string {
 }
 
 /**
- * A stored manual choice always wins over device detection. 'auto' or an
- * unreadable store returns to detection; anything unsupported becomes English.
+ * Manual selection only. The device language is deliberately not consulted in
+ * this version: English is the default until the user chooses a language. A
+ * stored value that is not a shipped catalogue falls back to English.
  */
-export function resolveActiveLocale(stored: string | null, deviceLanguages: readonly string[] | undefined): Locale {
-  if (stored && stored !== AUTOMATIC && isSupportedLocale(stored)) return stored;
-  return resolveLocale(deviceLanguages);
+export function resolveActiveLocale(stored: string | null | undefined): Locale {
+  if (stored && isSupportedLocale(stored) && CATALOGUES[stored]) return stored;
+  return DEFAULT_LOCALE;
 }
 
-export { DEFAULT_LOCALE, TRANSLATED_LOCALES, directionOf, isSupportedLocale, resolveLocale };
+export { DEFAULT_LOCALE, SELECTABLE_LOCALES, TRANSLATED_LOCALES, directionOf, isSupportedLocale };
 export type { Locale };

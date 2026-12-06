@@ -8,12 +8,12 @@ import { RequireAuth } from '@/components/RequireAuth';
 import { LanguageSelect } from '@/components/LanguageSelect';
 
 function Settings() {
-  const { t, preference } = useI18n();
+  const { t, locale } = useI18n();
   const { signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
 
   async function remember(value: string) {
-    await api.updateProfile({ preferredLanguage: value === 'auto' ? null : value }).catch(() => undefined);
+    await api.updateProfile({ preferredLanguage: value }).catch(() => undefined);
   }
 
   async function deleteAccount() {
@@ -25,7 +25,7 @@ function Settings() {
     <main>
       <Nav />
       <h1>{t('nav.settings')}</h1>
-      <div className="card" onChange={() => void remember(preference)}>
+      <div className="card" onChange={() => void remember(locale)}>
         <LanguageSelect />
       </div>
       <div className="card">

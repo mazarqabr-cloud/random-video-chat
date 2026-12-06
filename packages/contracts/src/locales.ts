@@ -14,8 +14,19 @@ export const SUPPORTED_LOCALES = [
 
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
-/** Locales with a complete shipped translation catalogue. */
-export const TRANSLATED_LOCALES: Locale[] = ['en', 'fa', 'ky'];
+/**
+ * Locales with a complete shipped translation catalogue.
+ * This version ships English and Persian only (user decision, 2026-12-06).
+ */
+export const TRANSLATED_LOCALES: Locale[] = ['en', 'fa'];
+
+/**
+ * Locales offered in the language selector, in display order. Selection is
+ * manual; device language is deliberately not consulted in this version.
+ * Adding a language later: ship a catalogue and add the code here and to
+ * TRANSLATED_LOCALES. Nothing else changes.
+ */
+export const SELECTABLE_LOCALES: Locale[] = ['en', 'fa'];
 
 export const RTL_LOCALES: Locale[] = ['fa', 'ar', 'iw'];
 
@@ -34,6 +45,10 @@ export function directionOf(locale: string): 'rtl' | 'ltr' {
  * Resolve a device language list to a supported locale.
  * Exact match wins, then a region variant of the same base language,
  * then the base language itself. Falls back to English.
+ *
+ * Retained as extensibility infrastructure for a future automatic-detection
+ * feature. It is intentionally NOT called by the application in this version:
+ * the user decided that language selection is manual only for now.
  */
 export function resolveLocale(candidates: readonly string[] | undefined | null): Locale {
   if (!candidates) return DEFAULT_LOCALE;

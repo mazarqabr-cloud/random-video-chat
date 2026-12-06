@@ -4,11 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { SelfUser } from '@rvc/contracts';
 import { api, ApiError } from '@/lib/api';
 import {
-  AUTOMATIC, LANGUAGE_PREFERENCE_KEY, directionOf, messagesFor, resolveActiveLocale, translate, type Locale,
+  DEFAULT_LOCALE, LANGUAGE_PREFERENCE_KEY, directionOf, messagesFor, resolveActiveLocale, translate, type Locale,
 } from '@/i18n';
 
 interface I18nValue {
   locale: Locale;
+  /** Kept for callers that persist the choice; identical to `locale`. */
   preference: string;
   t: (key: string) => string;
   setPreference: (value: string) => void;
@@ -36,22 +37,18 @@ export const useAuth = (): AuthValue => {
   return value;
 };
 
-function readStored(): string {
-  try { return localStorage.getItem(LANGUAGE_PREFERENCE_KEY) ?? AUTOMATIC; } catch { return AUTOMATIC; }
+function readStored(): Locale {
+  try { return resolveActiveLocale(localStorage.getItem(LANGUAGE_PREFERENCE_KEY)); } catch { return DEFAULT_LOCALE; }
 }
 
 export function Providers({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<string>(AUTOMATIC);
-  const [locale, setLocale] = useState<Locale>('en');
+  // English renders on the server and on first paint. Language is chosen
+  // manually; the device language is not read in this version.
+  const [locale, setLocale] = useState<Locale>(DEFAULT_LOCALE);
   const [user, setUser] = useState<SelfUser | null>(null);
   const [ready, setReady] = useState(false);
 
-  // Device detection runs on the client; a stored manual choice always wins.
-  useEffect(() => {
-    const stored = readStored();
-    setPreferenceState(stored);
-    setLocale(resolveActiveLocale(stored, typeof navigator === 'undefined' ? undefined : navigator.languages ?? [navigator.language]));
-  }, []);
+  useEffect(() => { setLocale(readStored()); }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -59,18 +56,16 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [locale]);
 
   const setPreference = useCallback((value: string) => {
-    setPreferenceState(value);
-    try {
-      if (value === AUTOMATIC) localStorage.removeItem(LANGUAGE_PREFERENCE_KEY);
-      else localStorage.setItem(LANGUAGE_PREFERENCE_KEY, value);
-    } catch { /* storage unavailable: preference lasts for this session only */ }
-    setLocale(resolveActiveLocale(value, navigator.languages ?? [navigator.language]));
+    const next = resolveActiveLocale(value);
+    setLocale(next);
+    try { localStorage.setItem(LANGUAGE_PREFERENCE_KEY, next); }
+    catch { /* storage unavailable: the choice lasts for this session only */ }
   }, []);
 
   const messages = useMemo(() => messagesFor(locale), [locale]);
   const i18n = useMemo<I18nValue>(
-    () => ({ locale, preference, t: (key) => translate(messages, key), setPreference }),
-    [locale, preference, messages, setPreference],
+    () => ({ locale, preference: locale, t: (key) => translate(messages, key), setPreference }),
+    [locale, messages, setPreference],
   );
 
   const refreshUser = useCallback(async () => {
