@@ -25,34 +25,35 @@ document changes shape so that nothing can be parsed.
 | APP-REQ-001 | complete | Reconcile requirement classifications and sources with legacy evidence | `docs/product/REQUIREMENTS.md` stack-approval correction; `decisions.md` ARC-003. Event `evt-20261205-backfill-app-req-001` |
 | MEM-003 | complete | Separation check fails on missing `apps/`/`packages/` or zero files scanned; scans Docker/deploy config | Commit `24313c9`, run 23 (exact). Event `evt-20261205-backfill-mem-003`. Dedicated unit tests delivered under MEM-004 |
 | AUDIT-001 | complete | Static code audit of apps/api, apps/web, packages/contracts against confirmed requirements | Event `evt-20261206-audit-001` holds the findings; `evt-20261205-backfill-audit-001` closes it under a completion event. Static reading only, not runtime-verified |
-| SEC-WEB-001 | complete | Recording passphrase was stored in `sessionStorage` | Fixed in `0e58759` (`apps/web/src/app/call/[id]/page.tsx`), run 24 passed (exact). Regression test still missing (TEST-001) |
+| SEC-WEB-001 | complete | Recording passphrase was stored in `sessionStorage` | Fixed in `0e58759` (`apps/web/src/app/call/[id]/page.tsx`), run 24 passed (exact). Regression test added under I18N-002 in `apps/web/src/components/PassphraseForm.test.tsx` |
 | EVD-001 | complete | Evidence upload URL used a hand-made signature, not AWS SigV4 | Fixed in `d1e6d3f`: `apps/api/src/modules/evidence/s3-presign.ts` (node:crypto, no new dependency), `evidence.service.ts`, S3 env validation. Tests: `s3-presign.spec.ts` (AWS docs vector), `evidence.service.spec.ts`, `env.validation.spec.ts`. Run 26 passed (exact). Not tested against a real bucket |
 | EVD-HOLD-001 | complete | Reported conversation's local recording could be deleted by the rolling archive | Fixed in `6677efc`: `apps/web/src/lib/recording/evidence-hold.ts` + test, `apps/web/src/app/reports/page.tsx`. Run 27 passed (exact) |
 | EVD-005 | complete | Failure to set the evidence hold was silently ignored | Fixed in `4a5bbbd`: `tryHoldAsEvidence()` returns held / not-found / failed; report page shows a translated `role=alert` warning; keys `report.evidenceHold.*` in en, fa, ky; 2 new unit tests. Run 29 passed (exact). fa and ky strings are agent translations, unreviewed |
 | MEM-004 | complete | Automated stale-state and handoff validation | `scripts/memory/state.mjs`, `check-state.mjs`, `state.test.mjs`, stale-state warnings in `brief.mjs`, `memory:state` step in `ci.yml`. Detects missing task events, invalid event types, unevidenced CI SHAs, stale application HEAD and contradictory handoff buckets. Runs 33 (`42bc297`), 36 (`d5dc564`) and 37 (`0a98c06`) passed all three jobs (exact). Events `evt-20261205-mem-004-complete`, `evt-20261205-ci-exact-closure-002` |
 | MEM-005 | complete | State check fails loudly instead of silently losing coverage | `structuralProblems()` and `tasksMissingFromStatus()` in `state.mjs`, wired into `check-state.mjs`; 4 new tests in `state.test.mjs` (13 total). Commit `012afea`, run 39 passed all three jobs (exact). Events `evt-20261205-mem-005-complete`, `evt-20261205-mem-005-ci-verified` |
 | HOT-001-TASK | complete | Append a requirement-to-implementation-to-test trace for CONFIRMED requirements to `docs/product/REQUIREMENTS.md` without changing classifications | Done by the HOT-001 Agent B session in `0670c58` (final section of `REQUIREMENTS.md`; nothing above it changed). `handoff.recovered` committed first in `701d6af`. Memory job on `0670c58` passed (commit checks page); app job not observed. Events `evt-20261206-hot001-agent-b-recovered`, `evt-20261206-hot001-task-completed`. The trace lists six gaps as observations, not approved tasks |
+| I18N-002 | complete | Passphrase prompt was an untranslated `window.prompt` | Scope corrected by the user (decision I18N-003): en and fa only, manual selection, no device detection, English default, full RTL, extensible. In-page `PassphraseForm` (`apps/web/src/components/`) with nine `call.passphrase.*` keys in en and fa; contracts `SELECTABLE_LOCALES`; detection removed from `providers.tsx`; `ky.json` kept unregistered. Commits `a52d85a`, `ce3e40d`, `c8c0d10`. Web job FAILED on `a52d85a` and `ce3e40d`, PASSED on `c8c0d10` (commit checks pages); app and memory jobs not observed. Events `evt-20261206-i18n-002-started`, `-progress`, `evt-20261206-i18n-003-decision`, `evt-20261206-i18n-002-completed`. fa strings unreviewed agent translations |
 | EVD-002 | blocked | Report flow calls `completeEvidence` without uploading the recording (placeholder) | Blocked on user decision D-D (evidence encryption and moderator access; media format and max size are NOT RECOVERED). Event `evt-20261206-evd-002-blocked`. After the decision: PUT the blob to the presigned URL before `completeEvidence`, web unit test with mocked fetch |
 | EVD-003 | pending | Presigned PUT cannot enforce maximum upload size | Max size is NOT RECOVERED. Next action after D-D: presigned POST with `content-length-range`, or check object size in `completeEvidence` (HEAD request). Files: `apps/api/src/modules/evidence/` |
 | EVD-004 | pending | Local evidence hold is never released after the report is resolved | Next action: define release trigger (report resolved and evidence uploaded, or retention expired); needs EVD-002 and OPEN-001 retention periods. Files: `evidence-hold.ts`, reports page |
 | REC-001-GAP | pending | Confirmed OPFS storage, backup/restore and quota recovery not implemented (IndexedDB only) | Next action: confirm exact wording in `docs/product/REQUIREMENTS.md`, then scope smallest change. Files: `apps/web` recording engine. The HOT-001-TASK trace independently found the same OPFS and backup/restore gaps |
-| REC-002 | pending | Call page hard-codes archive limit 10; server limit is configurable | Next action: read limit from server/config instead of constant. Files: `apps/web/src/app/call/[id]/page.tsx` |
-| I18N-002 | pending | Passphrase prompt is an untranslated `window.prompt` | Next action: add message keys for en/fa/ky and use them; replace `window.prompt` with an in-page form. Files: call page, `apps/web/src/i18n/messages/*.json` |
+| REC-002 | pending | Call page hard-codes archive limit 10; server limit is configurable | Next action: read limit from server/config instead of constant. Files: `apps/web/src/app/call/[id]/page.tsx` (`ARCHIVE_LIMIT` still present after I18N-002) |
 | RT-001 | blocked | Lobby polls every 2 s; confirmed design names `/ws/v1` WebSocket | Blocked on user decision: accept polling for launch or implement WebSocket now. Do not decide for the user |
 | RL-001 | pending | Rate limiter is per-process only | Acceptable for a single API instance. Next action before scaling out: move to Redis-backed limiter |
 | ADM-AI-001 | pending | Confirmed admin AI assistant not found; no AI provider registered | Next action: search `apps/api` and `apps/web` admin code to verify presence; record result as IMPLEMENTED or missing. No code change before verification. The HOT-001-TASK trace found only `admin.controller`, `admin.module`, `audit.service` and `settings.service` in `apps/api/src/modules/admin/`; `apps/web` admin page not yet checked for it |
-| TEST-001 | pending | No tests for call/lobby pages or LiveKit grant; no browser/device/deploy tests | Evidence-service tests added in EVD-001; evidence-hold tests in EVD-HOLD-001 and EVD-005. Next action: passphrase-storage regression test for SEC-WEB-001, LiveKit grant unit test |
+| TEST-001 | pending | No tests for call/lobby pages or LiveKit grant; no browser/device/deploy tests | Evidence-service tests added in EVD-001; evidence-hold tests in EVD-HOLD-001 and EVD-005; SEC-WEB-001 passphrase-storage regression test and the first React component test added in I18N-002. Next action: LiveKit grant unit test, then call/lobby page tests |
 | PRIV-001 | blocked | Automatic call recording while jurisdiction, minimum age and privacy terms are NOT RECOVERED | Blocked on user decision. Record only; do not change behaviour without the user |
 | HOT-001 | pending | Independent two-agent handoff drill using GitHub alone | Agent B ran on 2026-12-06 in a conversation with no access to earlier agents' chats: `handoff.recovered` in `701d6af`, HOT-001-TASK done in `0670c58`. Agent B does not grade itself. Awaiting the user's `verification.recorded` event, pass or fail, against the criteria in `ai-memory/HANDOFF-TEST.md` |
-| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on runs 37 to 40. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
+| CI-MAINT-001 | pending | All three CI jobs warn that `actions/checkout@v4` and `actions/setup-node@v4` target the deprecated Node.js 20 runtime | Warning only, seen on runs 37 to 40 and on the `c8c0d10` web job. Next action: bump both actions to a release that targets Node.js 24 in `.github/workflows/ci.yml`, then confirm the warning is gone on the run page. CI-only change; do not touch application code |
 
 ## Standing rule (every session, before any task)
 
 Open `https://github.com/mazarqabr-cloud/random-video-chat/commit/<latest main sha>/checks`
 and confirm the `memory`, `app` and `web` jobs succeeded. The last commit
-recorded as verified on all three jobs is `e0e71ef` (run 40, id 47581525453);
-`0670c58` has an observed green memory job only. Anything newer is unverified
-until you check it. If the memory job failed, read the step named
+recorded as verified on all three jobs is `e0e71ef` (run 40, id 47581525453).
+`0670c58` has an observed green memory job only; `c8c0d10` (I18N-002) has an
+observed green web job only. Anything newer is unverified until you check it.
+If the memory job failed, read the step named
 "Validate memory, separation, state and handoff": the state check fails when
 this table and `current-status.md` disagree, when a row marked complete has
 no `task.completed` event, or when either document can no longer be parsed.
@@ -69,11 +70,17 @@ page or `/commit/<sha>/checks` before it may be called complete.
    `verification.recorded` event, pass or fail. Agent B must not record its
    own verdict. Also confirm all three jobs on the commit that wrote these
    records.
-2. Lead track, unblocked, smallest first: I18N-002, then REC-002, then
-   ADM-AI-001 verification (read-only, no code change until verified), then
-   TEST-001 starting with the SEC-WEB-001 passphrase-storage regression test.
+2. Confirm the `app` job on `c8c0d10` (it runs the updated contracts locale
+   test) and the `memory` job on the commit that recorded I18N-002. If either
+   failed, fix before new work.
+3. Lead track, unblocked, smallest first: REC-002, then ADM-AI-001
+   verification (read-only, no code change until verified), then TEST-001
+   (LiveKit grant unit test next; the SEC-WEB-001 regression test is done).
    CI-MAINT-001 can be done at any point; it touches CI only.
-3. Ask the user to decide D-D (blocks EVD-002, EVD-003, EVD-004), PRIV-001,
+4. Ask the user to decide D-D (blocks EVD-002, EVD-003, EVD-004), PRIV-001,
    RT-001 and OPEN-001. Do not decide any of them for the user. The trace in
    `REQUIREMENTS.md` also raises whether missing backup/restore, admin AI
    assistant and user appeal submission should become tasks; ask, do not assume.
+   From I18N-002: keep or delete `ky.json`; passphrase asked once per call
+   (current) or once per page load (previous); restore the server-side
+   `preferredLanguage` on sign-in or not.

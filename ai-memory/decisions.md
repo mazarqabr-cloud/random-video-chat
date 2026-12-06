@@ -71,3 +71,13 @@ This file is append-only by section. Supersede a decision with a new section; do
 - Decision: do not implement the recording upload in the report flow until the user decides D-D. Only the local evidence hold (EVD-HOLD-001) is implemented.
 - Consequence: a submitted report currently reaches `under_review` without a server-side evidence object. The confirmed requirement "retrieves recording evidence automatically" is therefore NOT met.
 - Question for the user: how should reported evidence be encrypted for upload, and how does a moderator obtain the key? What media format and maximum size?
+
+## I18N-003 two UI languages, manual selection only (current version)
+
+- Status: accepted (CONFIRMED: stated by the user on 2026-12-06 when correcting the I18N-002 scope)
+- Date: 2026-12-06
+- Decision: for the current version the app supports exactly two UI languages, English (`en`) and Persian (`fa`). Language selection is manual. Automatic device-language detection and smart selection are NOT implemented yet. English is the default. Persian has complete RTL layout and direction support. The localization architecture stays extensible so more languages can be added later without redesign.
+- Supersedes, for this version only: the "en/fa/ky" wording of the I18N-002 task row, and the automatic device-language behaviour the web app shipped before `a52d85a`. It does not change any classification in `docs/product/REQUIREMENTS.md`; the longer-term multi-language and detection requirements stay as recorded there.
+- Implementation: `packages/contracts/src/locales.ts` (`TRANSLATED_LOCALES` and new `SELECTABLE_LOCALES` = en, fa); `apps/web/src/i18n/index.ts` resolves a stored manual choice only; `apps/web/src/app/providers.tsx` never reads `navigator.languages` and sets `lang`/`dir` from the chosen locale. `SUPPORTED_LOCALES`, `RTL_LOCALES`, `directionOf` and `resolveLocale` are unchanged and remain the extension path.
+- Not removed: `apps/web/src/i18n/messages/ky.json` stays on disk, unregistered and unmodified, pending the user's choice to keep or delete it. The `settings.languageAuto` key stays in the catalogues but is no longer rendered.
+- Open for the user: delete `ky.json` or keep it; whether the server-side `preferredLanguage` saved on the settings page should be restored on sign-in on a new device (not implemented).

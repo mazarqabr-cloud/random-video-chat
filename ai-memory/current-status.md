@@ -1,7 +1,7 @@
 # Current status
 
-Last verified: 2026-12-06T00:30:00Z
-Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
+Last verified: 2026-12-06T01:50:00Z
+Last verified application code HEAD: c8c0d1098d6c1ea68b50faa9a70c4d5fd8716e3d (web job pass on commit checks page; app and memory not observed)
 Last CI-verified commit: e0e71efea80a4ff8426571536a2aadedadceb47b (run #40, app, web and memory pass)
 Branch: main
 
@@ -32,7 +32,9 @@ The main branch holds:
 - Monorepo with workspaces `packages/contracts`, `apps/api`, `apps/web`.
 - NestJS API with auth, location, matching, calls, reporting, evidence,
   moderation, admin and AI gateway modules; database migrations; integration spec.
-- Next.js web app with i18n, RTL, encrypted recording engine, call engine and PWA.
+- Next.js web app with i18n (English and Persian, manual selection, RTL for
+  Persian; decision I18N-003), encrypted recording engine with an in-page
+  translated passphrase form, call engine and PWA.
 - Agent memory system: scripts, schema, validator, CLI, briefing generator,
   separation check, state-consistency check with structural guards, and unit tests.
 - Product records in `docs/product/`, now ending with a
@@ -52,7 +54,8 @@ independently (event `evt-20261205-ci-run40-correction`). None is inferred
 from run-list order. See events `evt-20261205-ci-exact-001`,
 `evt-20261205-ci-exact-closure-001`, `evt-20261205-ci-exact-closure-002`,
 `evt-20261205-mem-005-ci-verified`, `evt-20261205-ci-run40-verified`,
-`evt-20261205-ci-run40-correction` and `evt-20261206-hot001-task-completed`.
+`evt-20261205-ci-run40-correction`, `evt-20261206-hot001-task-completed` and
+`evt-20261206-i18n-002-completed`.
 
 | Commit | Run | Result |
 |---|---|---|
@@ -78,6 +81,9 @@ from run-list order. See events `evt-20261205-ci-exact-001`,
 | `e0e71ef` | 40 (id 47581525453) | pass, all three jobs (user-confirmed) |
 | `701d6af` (HOT-001 Agent B recovery event) | not recorded | web job pass (commit checks page); app and memory not observed |
 | `0670c58` (HOT-001-TASK) | not recorded | memory job pass (commit checks page); app and web not observed |
+| `a52d85a` (I18N-002 implementation) | not recorded | web job FAIL, 1 error (commit checks page); app and memory not observed |
+| `ce3e40d` (I18N-002 test selector fix) | not recorded | web job FAIL, 1 error (commit checks page); app and memory not observed |
+| `c8c0d10` (I18N-002 vitest alias) | not recorded | web job pass, 1 warning (commit checks page); app and memory not observed |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
@@ -92,9 +98,15 @@ those commits; the records were fixed, not the check, and run 36 is green.
 Run numbers 34 to 36 follow from the run pages listed in
 `evt-20261205-mission-ci-final-001`.
 
+The `a52d85a` and `ce3e40d` web failures are real failures of agent-written
+tests, not expected ones. The cause supported by the green `c8c0d10` run is a
+missing `@/` path alias in `apps/web/vitest.config.ts`; the step log was not
+read, so this is inferred from which change turned the job green.
+
 Commits after `e0e71ef` are not verified on all three jobs. `66acb8e` and
-`edc9011` were not checked on all jobs; `701d6af` and `0670c58` are partial as
-shown above; the commit that writes this file is unverified when written.
+`edc9011` were not checked on all jobs; `701d6af`, `0670c58`, `a52d85a`,
+`ce3e40d` and `c8c0d10` are partial as shown above; the commit that writes
+this file is unverified when written.
 
 ## Tasks
 
@@ -102,8 +114,8 @@ See `ai-memory/tasks.md` for the full table with next actions. These three
 lists must agree with that table; `npm run memory:state` fails if they do not,
 or if a task in the table is missing from all three.
 
-- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005, HOT-001-TASK.
-- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, HOT-001, CI-MAINT-001.
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005, HOT-001-TASK, I18N-002.
+- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, RL-001, ADM-AI-001, TEST-001, HOT-001, CI-MAINT-001.
 - Blocked on user decisions: EVD-002, RT-001, PRIV-001.
 
 ## Stale record corrections
@@ -156,6 +168,12 @@ Append corrections here; do not delete earlier ones.
   the trace in `REQUIREMENTS.md` was pending. Agent B ran in a conversation
   without predecessor chat access and completed HOT-001-TASK in `0670c58`.
   HOT-001 stays pending until the user records the verdict.
+- 2026-12-06: the application HEAD moved from `4a5bbbd` to `c8c0d10`
+  (I18N-002). The I18N-002 row in `tasks.md` said "en/fa/ky"; the user
+  narrowed the scope to en and fa (decision I18N-003). The progress event
+  `evt-20261206-i18n-002-progress` blamed the first web failure on a test
+  selector; that was not the whole cause, corrected in
+  `evt-20261206-i18n-002-completed`.
 
 ## Verification limits
 
@@ -163,15 +181,20 @@ Append corrections here; do not delete earlier ones.
   run pages and commit checks pages, which name the commit; step-level output
   was not read. Run 40 is user-confirmed, not agent-read.
 - Commit checks pages read without sign-in show only one job per commit in
-  this session (web for `701d6af`, memory for `0670c58`); the other jobs were
-  not visible and are not claimed.
+  this session (web for `701d6af`, `a52d85a`, `ce3e40d` and `c8c0d10`; memory
+  for `0670c58`); the other jobs were not visible and are not claimed.
+- The updated `packages/contracts/test/locales.test.js` runs only in the app
+  job, which has not been observed for any I18N-002 commit.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
+  The I18N-002 passphrase form and Persian RTL layout were checked only in
+  jsdom unit tests, never in a real browser.
 - No agent has run the test suites locally. All test evidence comes from
   GitHub Actions. The MEM-004 and MEM-005 unit tests were written in sessions
   with no Node runtime; their only execution is the CI memory job.
-- The fa and ky strings added for EVD-005 are agent translations and have not
-  been reviewed by a native speaker.
+- The fa and ky strings added for EVD-005 and the fa strings added for
+  I18N-002 are agent translations and have not been reviewed by a native
+  speaker.
 - HOT-001: Agent B has run; the verdict is not recorded. Agent B was the
   chat that wrote the events in `2026-12-06-hot-001-agent-b.jsonl`; it had no
   access to earlier agents' conversations but this cannot be proven from the
@@ -201,12 +224,18 @@ Append corrections here; do not delete earlier ones.
 - New from the HOT-001-TASK trace (observations, not tasks): should missing
   archive backup/restore, the admin AI assistant and user appeal submission
   become tasks now?
+- New from I18N-002: delete `apps/web/src/i18n/messages/ky.json` or keep it
+  unregistered; ask for the recording passphrase once per call (current) or
+  once per page load (previous behaviour); restore the server-side
+  `preferredLanguage` on sign-in on a new device or not.
 
 ## Next task
 
 The authoritative list is the "Exact next action" section of
-`ai-memory/tasks.md`. In short: the user records the HOT-001 verdict, then the
-unblocked lead track (I18N-002, REC-002, ADM-AI-001 verification, TEST-001,
-CI-MAINT-001), and the user decides D-D, PRIV-001, RT-001 and OPEN-001.
+`ai-memory/tasks.md`. In short: the user records the HOT-001 verdict; confirm
+the app job on `c8c0d10` and the memory job on the I18N-002 records commit;
+then the unblocked lead track (REC-002, ADM-AI-001 verification, TEST-001,
+CI-MAINT-001); and the user decides D-D, PRIV-001, RT-001, OPEN-001 and the
+three I18N-002 questions.
 Standing rule for every session: confirm the CI run of the latest commit on its
 own run page before trusting this file.
