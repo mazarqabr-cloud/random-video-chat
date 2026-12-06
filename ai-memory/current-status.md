@@ -1,6 +1,6 @@
 # Current status
 
-Last verified: 2026-12-05T23:45:00Z
+Last verified: 2026-12-06T00:30:00Z
 Last verified application code HEAD: 4a5bbbd974d793b97ea23cb52824491e87fdfa2a (ci run 29, pass)
 Last CI-verified commit: e0e71efea80a4ff8426571536a2aadedadceb47b (run #40, app, web and memory pass)
 Branch: main
@@ -35,7 +35,8 @@ The main branch holds:
 - Next.js web app with i18n, RTL, encrypted recording engine, call engine and PWA.
 - Agent memory system: scripts, schema, validator, CLI, briefing generator,
   separation check, state-consistency check with structural guards, and unit tests.
-- Product records in `docs/product/`.
+- Product records in `docs/product/`, now ending with a
+  requirement-to-implementation-to-test trace (HOT-001-TASK, `0670c58`).
 
 MEMORY-RELIABILITY-001 is closed. Its last commit before this closure,
 `e0e71ef`, passed run 40 on all three jobs.
@@ -50,8 +51,8 @@ both of which name the commit, except run 40, which the user confirmed
 independently (event `evt-20261205-ci-run40-correction`). None is inferred
 from run-list order. See events `evt-20261205-ci-exact-001`,
 `evt-20261205-ci-exact-closure-001`, `evt-20261205-ci-exact-closure-002`,
-`evt-20261205-mem-005-ci-verified`, `evt-20261205-ci-run40-verified` and
-`evt-20261205-ci-run40-correction`.
+`evt-20261205-mem-005-ci-verified`, `evt-20261205-ci-run40-verified`,
+`evt-20261205-ci-run40-correction` and `evt-20261206-hot001-task-completed`.
 
 | Commit | Run | Result |
 |---|---|---|
@@ -75,6 +76,8 @@ from run-list order. See events `evt-20261205-ci-exact-001`,
 | `12c986d` | 38 | pass |
 | `012afea` (MEM-005) | 39 | pass, all three jobs |
 | `e0e71ef` | 40 (id 47581525453) | pass, all three jobs (user-confirmed) |
+| `701d6af` (HOT-001 Agent B recovery event) | not recorded | web job pass (commit checks page); app and memory not observed |
+| `0670c58` (HOT-001-TASK) | not recorded | memory job pass (commit checks page); app and web not observed |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
@@ -89,8 +92,9 @@ those commits; the records were fixed, not the check, and run 36 is green.
 Run numbers 34 to 36 follow from the run pages listed in
 `evt-20261205-mission-ci-final-001`.
 
-Commits after `e0e71ef` (the closure commits `66acb8e` and the one that writes
-this file) are unverified when written. Check them on their own run pages.
+Commits after `e0e71ef` are not verified on all three jobs. `66acb8e` and
+`edc9011` were not checked on all jobs; `701d6af` and `0670c58` are partial as
+shown above; the commit that writes this file is unverified when written.
 
 ## Tasks
 
@@ -98,7 +102,7 @@ See `ai-memory/tasks.md` for the full table with next actions. These three
 lists must agree with that table; `npm run memory:state` fails if they do not,
 or if a task in the table is missing from all three.
 
-- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005.
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005, HOT-001-TASK.
 - Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, I18N-002, RL-001, ADM-AI-001, TEST-001, HOT-001, CI-MAINT-001.
 - Blocked on user decisions: EVD-002, RT-001, PRIV-001.
 
@@ -148,12 +152,19 @@ Append corrections here; do not delete earlier ones.
 - 2026-12-05: `evt-20261205-ci-run40-verified` says the run 40 result was
   read from the run page by an agent. It was user-confirmed. Corrected by the
   appended event `evt-20261205-ci-run40-correction`; the original is unchanged.
+- 2026-12-06: this file and `tasks.md` said HOT-001 had not been run and that
+  the trace in `REQUIREMENTS.md` was pending. Agent B ran in a conversation
+  without predecessor chat access and completed HOT-001-TASK in `0670c58`.
+  HOT-001 stays pending until the user records the verdict.
 
 ## Verification limits
 
 - Job logs require sign-in and were not read. Job-level pass/fail comes from
   run pages and commit checks pages, which name the commit; step-level output
   was not read. Run 40 is user-confirmed, not agent-read.
+- Commit checks pages read without sign-in show only one job per commit in
+  this session (web for `701d6af`, memory for `0670c58`); the other jobs were
+  not visible and are not claimed.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
 - No agent has run the test suites locally. All test evidence comes from
@@ -161,8 +172,13 @@ Append corrections here; do not delete earlier ones.
   with no Node runtime; their only execution is the CI memory job.
 - The fa and ky strings added for EVD-005 are agent translations and have not
   been reviewed by a native speaker.
-- HOT-001 has not been run. No session so far has been free of predecessor
-  context, so none may claim to be the independent Agent B.
+- HOT-001: Agent B has run; the verdict is not recorded. Agent B was the
+  chat that wrote the events in `2026-12-06-hot-001-agent-b.jsonl`; it had no
+  access to earlier agents' conversations but this cannot be proven from the
+  repository alone, so the user must judge it.
+- GitHub code search returned no results for every query in the HOT-001
+  Agent B session, including terms known to exist. Absence findings in the
+  `REQUIREMENTS.md` trace rest on directory listings and opened files.
 - `unevidencedCiRefs` confirms a cited SHA appears in some event; it does not
   confirm the cited run number is correct. Run numbers are checked by hand.
 - All three CI jobs emit a Node.js 20 deprecation warning for
@@ -182,12 +198,15 @@ Append corrections here; do not delete earlier ones.
 - OPEN-001: production domains and data-retention periods.
 - LiveKit self-hosted vs Cloud; hosting providers; punishment ladder; key
   management; browser test-matrix gate; Hebrew `he`/`iw` code.
+- New from the HOT-001-TASK trace (observations, not tasks): should missing
+  archive backup/restore, the admin AI assistant and user appeal submission
+  become tasks now?
 
 ## Next task
 
 The authoritative list is the "Exact next action" section of
-`ai-memory/tasks.md`. In short: run HOT-001 Agent B in a genuinely separate
-conversation, then the unblocked lead track (I18N-002, REC-002, ADM-AI-001
-verification, TEST-001, CI-MAINT-001), and ask the user to decide D-D,
-PRIV-001, RT-001 and OPEN-001. Standing rule for every session: confirm the CI
-run of the latest commit on its own run page before trusting this file.
+`ai-memory/tasks.md`. In short: the user records the HOT-001 verdict, then the
+unblocked lead track (I18N-002, REC-002, ADM-AI-001 verification, TEST-001,
+CI-MAINT-001), and the user decides D-D, PRIV-001, RT-001 and OPEN-001.
+Standing rule for every session: confirm the CI run of the latest commit on its
+own run page before trusting this file.
