@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   canBeEvidence, countsTowardArchive, isEligibleForRollingDelete,
   reconcileOnStartup, selectForDeletion, selectForQuotaRelief, selectForServerLimit,
@@ -9,6 +9,11 @@ const entry = (id: string, over: Partial<RecordingMetadata> = {}): RecordingMeta
   conversationId: id, startedAt: Number(id), endedAt: Number(id) + 100, state: 'complete',
   chunkCount: 3, bytes: 1000, wrappedKey: null, evidenceHold: false, ...over,
 });
+
+// selectForServerLimit() caches a valid limit on the device (REC-003). Each case
+// starts with no cached limit so the REC-002 assertions describe first use.
+beforeEach(() => { localStorage.clear(); });
+afterEach(() => { localStorage.clear(); });
 
 describe('rolling archive', () => {
   it('keeps the archive at the configured limit, deleting the oldest first', () => {
