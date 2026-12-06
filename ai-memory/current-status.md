@@ -1,8 +1,8 @@
 # Current status
 
-Last verified: 2026-12-06T02:00:00Z
-Last verified application code HEAD: c8c0d1098d6c1ea68b50faa9a70c4d5fd8716e3d (run 50: app and web pass, memory fail on the stale HEAD record; same tree passes all three jobs in run 51 on 650da85)
-Last CI-verified commit: 650da85d6c3dac73b0636311506025688d5e2639 (run #51, id 47594812683, app, web and memory pass, agent-read from the run page)
+Last verified: 2026-12-06T02:50:00Z
+Last verified application code HEAD: 0f77c3d2aa9177fba43e0fd4f4588525ca9465f3 (run 53: app and web pass, memory fail on the stale HEAD record that this commit fixes)
+Last CI-verified commit: 2221f39d0f393e03eee255107fdd5fd44e5be1a6 (run #52, id 47595846431, app, web and memory pass, agent-read from the run page)
 Branch: main
 
 The commit that writes this file changes only `ai-memory/`, `scripts/memory/`,
@@ -31,10 +31,13 @@ this and previous commits. One branch (`main`), no open pull requests.
 The main branch holds:
 - Monorepo with workspaces `packages/contracts`, `apps/api`, `apps/web`.
 - NestJS API with auth, location, matching, calls, reporting, evidence,
-  moderation, admin and AI gateway modules; database migrations; integration spec.
+  moderation, admin and AI gateway modules; a public `GET /api/v1/config`
+  endpoint carrying server-authoritative client settings (REC-002); database
+  migrations; integration spec.
 - Next.js web app with i18n (English and Persian, manual selection, RTL for
   Persian; decision I18N-003), encrypted recording engine with an in-page
-  translated passphrase form, call engine and PWA.
+  translated passphrase form and a server-configured rolling archive limit,
+  call engine and PWA.
 - Agent memory system: scripts, schema, validator, CLI, briefing generator,
   separation check, state-consistency check with structural guards, and unit tests.
 - Product records in `docs/product/`, now ending with a
@@ -55,8 +58,9 @@ from run-list order. See events `evt-20261205-ci-exact-001`,
 `evt-20261205-ci-exact-closure-001`, `evt-20261205-ci-exact-closure-002`,
 `evt-20261205-mem-005-ci-verified`, `evt-20261205-ci-run40-verified`,
 `evt-20261205-ci-run40-correction`, `evt-20261206-hot001-task-completed`,
-`evt-20261206-i18n-002-completed` and `evt-20261206-i18n-002-ci-verified`.
-For runs 41 to 51 a job counts as passed when the run is Success, or when the
+`evt-20261206-i18n-002-completed`, `evt-20261206-i18n-002-ci-verified` and
+`evt-20261206-rec-002-completed`.
+For runs 41 onward a job counts as passed when the run is Success, or when the
 run failed and that job has no error annotation on the run page.
 
 | Commit | Run | Result |
@@ -92,6 +96,8 @@ run failed and that job has no error annotation on the run page.
 | `2220b95` (I18N-002 progress event) | 49 (id 47594401911) | FAIL in web and memory; app pass |
 | `c8c0d10` (I18N-002 vitest alias) | 50 (id 47594462953) | FAIL in memory only; app and web pass |
 | `650da85` (I18N-002 records) | 51 (id 47594812683) | pass, all three jobs |
+| `2221f39` (I18N-002 CI correction) | 52 (id 47595846431) | pass, all three jobs |
+| `0f77c3d` (REC-002 implementation) | 53 (id 47599507076) | FAIL in memory only (expected stale HEAD record); app pass 1m 12s, web pass 59s |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
@@ -111,12 +117,14 @@ expected ones. The cause supported by the green web job in run 50 is a
 missing `@/` path alias in `apps/web/vitest.config.ts`; the step log was not
 read, so this is inferred from which change turned the job green.
 
-Runs 47 to 50 memory failures: probable cause, inferred and not read from the
-log, is the MEM-004 stale application HEAD check. Those commits followed
-application changes while this file still named `4a5bbbd`; `650da85` updated
-the line and run 51 passed. Same pattern as runs 34 and 35. Earlier records
-said these memory jobs were "not observed"; corrected in
-`evt-20261206-i18n-002-ci-verified`.
+Runs 47 to 50 and run 53 memory failures: the MEM-004 stale application HEAD
+check. Those commits changed `apps/` or `packages/` (or followed such a commit)
+while this file still named an older application HEAD; the next records commit
+updated the line and the job passed. For runs 47 to 50 the cause is inferred
+from that pattern, not read from the log; for run 53 it was predicted in
+`evt-20261206-rec-002-started` before the run existed, and app and web were
+green on the same run. Earlier records said the runs 47 to 50 memory jobs were
+"not observed"; corrected in `evt-20261206-i18n-002-ci-verified`.
 
 The commit that writes this file is unverified when written.
 
@@ -126,8 +134,8 @@ See `ai-memory/tasks.md` for the full table with next actions. These three
 lists must agree with that table; `npm run memory:state` fails if they do not,
 or if a task in the table is missing from all three.
 
-- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005, HOT-001-TASK, I18N-002.
-- Pending: EVD-003, EVD-004, REC-001-GAP, REC-002, RL-001, ADM-AI-001, TEST-001, HOT-001, CI-MAINT-001.
+- Complete: BOOT-001, REC-001, APP-001, MEM-002, VER-001, CI-FIX-001, APP-REQ-001, MEM-003, AUDIT-001, SEC-WEB-001, EVD-001, EVD-HOLD-001, EVD-005, MEM-004, MEM-005, HOT-001-TASK, I18N-002, REC-002.
+- Pending: EVD-003, EVD-004, REC-001-GAP, RL-001, ADM-AI-001, TEST-001, HOT-001, CI-MAINT-001.
 - Blocked on user decisions: EVD-002, RT-001, PRIV-001.
 
 ## Stale record corrections
@@ -194,20 +202,33 @@ Append corrections here; do not delete earlier ones.
   `0670c58` were listed as partial; both passed all three jobs (runs 43, 44).
   The completion event's "eight new keys" is wrong; there are nine. Corrected
   in `evt-20261206-i18n-002-ci-verified`.
+- 2026-12-06: run 52 on `2221f39` was left unconfirmed by the session that
+  wrote it. It is Success with app, web and memory all green (run page
+  47595846431), read in the REC-002 session.
+- 2026-12-06: the application HEAD moved from `c8c0d10` to `0f77c3d`
+  (REC-002). The REC-002 row in `tasks.md` moves from pending to complete.
+  The memory job failed on `0f77c3d` for the stale HEAD line that this commit
+  updates; that failure was predicted in `evt-20261206-rec-002-started`.
 
 ## Verification limits
 
 - Job logs require sign-in and were not read. Job-level pass/fail comes from
   run pages and commit checks pages, which name the commit; step-level output
   was not read. Run 40 is user-confirmed, not agent-read.
-- On failed runs 47 to 50, a job is counted as passed because the run page
-  shows no error annotation for it, not from a per-job status badge.
+- On failed runs 47 to 50 and 53, a job is counted as passed because the run
+  page shows no error annotation for it and it ran to a normal duration, not
+  from a per-job status badge.
 - Commit checks pages read without sign-in show only one job per commit; run
   pages (`/actions/runs/<id>`) show all three. Use run pages.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
   The I18N-002 passphrase form and Persian RTL layout were checked only in
   jsdom unit tests, never in a real browser.
+- REC-002: the new `GET /api/v1/config` route was never called against a
+  running API. Its evidence is a controller unit test and a mocked-fetch client
+  test, both in CI, plus a typecheck and build. There is no integration-spec
+  coverage for the route and no component test for the call page's fetch or
+  pruning path.
 - No agent has run the test suites locally. All test evidence comes from
   GitHub Actions. The MEM-004 and MEM-005 unit tests were written in sessions
   with no Node runtime; their only execution is the CI memory job.
@@ -247,13 +268,17 @@ Append corrections here; do not delete earlier ones.
   unregistered; ask for the recording passphrase once per call (current) or
   once per page load (previous behaviour); restore the server-side
   `preferredLanguage` on sign-in on a new device or not.
+- New from REC-002: when `GET /api/v1/config` cannot be reached the client
+  prunes nothing, so the local archive can exceed the server limit while
+  offline. Confirm that this is preferred to caching the last known limit.
 
 ## Next task
 
 The authoritative list is the "Exact next action" section of
 `ai-memory/tasks.md`. In short: the user records the HOT-001 verdict; confirm
 the commit that wrote this file on its run page; then the unblocked lead track
-(REC-002, ADM-AI-001 verification, TEST-001, CI-MAINT-001); and the user
-decides D-D, PRIV-001, RT-001, OPEN-001 and the three I18N-002 questions.
+(ADM-AI-001 verification, TEST-001, CI-MAINT-001); and the user decides D-D,
+PRIV-001, RT-001, OPEN-001, the three I18N-002 questions and the REC-002
+offline-pruning question.
 Standing rule for every session: confirm the CI run of the latest commit on its
 own run page before trusting this file.
