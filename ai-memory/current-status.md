@@ -1,8 +1,8 @@
 # Current status
 
-Last verified: 2026-12-06T01:50:00Z
-Last verified application code HEAD: c8c0d1098d6c1ea68b50faa9a70c4d5fd8716e3d (web job pass on commit checks page; app and memory not observed)
-Last CI-verified commit: e0e71efea80a4ff8426571536a2aadedadceb47b (run #40, app, web and memory pass)
+Last verified: 2026-12-06T02:00:00Z
+Last verified application code HEAD: c8c0d1098d6c1ea68b50faa9a70c4d5fd8716e3d (run 50: app and web pass, memory fail on the stale HEAD record; same tree passes all three jobs in run 51 on 650da85)
+Last CI-verified commit: 650da85d6c3dac73b0636311506025688d5e2639 (run #51, id 47594812683, app, web and memory pass, agent-read from the run page)
 Branch: main
 
 The commit that writes this file changes only `ai-memory/`, `scripts/memory/`,
@@ -54,8 +54,10 @@ independently (event `evt-20261205-ci-run40-correction`). None is inferred
 from run-list order. See events `evt-20261205-ci-exact-001`,
 `evt-20261205-ci-exact-closure-001`, `evt-20261205-ci-exact-closure-002`,
 `evt-20261205-mem-005-ci-verified`, `evt-20261205-ci-run40-verified`,
-`evt-20261205-ci-run40-correction`, `evt-20261206-hot001-task-completed` and
-`evt-20261206-i18n-002-completed`.
+`evt-20261205-ci-run40-correction`, `evt-20261206-hot001-task-completed`,
+`evt-20261206-i18n-002-completed` and `evt-20261206-i18n-002-ci-verified`.
+For runs 41 to 51 a job counts as passed when the run is Success, or when the
+run failed and that job has no error annotation on the run page.
 
 | Commit | Run | Result |
 |---|---|---|
@@ -79,11 +81,17 @@ from run-list order. See events `evt-20261205-ci-exact-001`,
 | `12c986d` | 38 | pass |
 | `012afea` (MEM-005) | 39 | pass, all three jobs |
 | `e0e71ef` | 40 (id 47581525453) | pass, all three jobs (user-confirmed) |
-| `701d6af` (HOT-001 Agent B recovery event) | not recorded | web job pass (commit checks page); app and memory not observed |
-| `0670c58` (HOT-001-TASK) | not recorded | memory job pass (commit checks page); app and web not observed |
-| `a52d85a` (I18N-002 implementation) | not recorded | web job FAIL, 1 error (commit checks page); app and memory not observed |
-| `ce3e40d` (I18N-002 test selector fix) | not recorded | web job FAIL, 1 error (commit checks page); app and memory not observed |
-| `c8c0d10` (I18N-002 vitest alias) | not recorded | web job pass, 1 warning (commit checks page); app and memory not observed |
+| `66acb8e` | 41 (id 47581846564) | pass, all three jobs |
+| `edc9011` | 42 (id 47581981997) | pass, all three jobs |
+| `701d6af` (HOT-001 Agent B recovery event) | 43 (id 47586910633) | pass, all three jobs |
+| `0670c58` (HOT-001-TASK) | 44 (id 47587048463) | pass, all three jobs |
+| `623dfa8` (HOT-001-TASK records) | 45 (id 47587305671) | pass, all three jobs |
+| `dbb57c0` (I18N-002 task.started) | 46 (id 47593419680) | pass, all three jobs |
+| `a52d85a` (I18N-002 implementation) | 47 (id 47594074362) | FAIL in web and memory; app pass |
+| `ce3e40d` (I18N-002 test selector fix) | 48 (id 47594207674) | FAIL in web and memory; app pass |
+| `2220b95` (I18N-002 progress event) | 49 (id 47594401911) | FAIL in web and memory; app pass |
+| `c8c0d10` (I18N-002 vitest alias) | 50 (id 47594462953) | FAIL in memory only; app and web pass |
+| `650da85` (I18N-002 records) | 51 (id 47594812683) | pass, all three jobs |
 
 History before that: runs 1 to 7 failed; run 8 passed; runs 9 to 13 failed in
 the memory job because in `scripts/memory/lib.mjs` the generic `key: value`
@@ -98,15 +106,19 @@ those commits; the records were fixed, not the check, and run 36 is green.
 Run numbers 34 to 36 follow from the run pages listed in
 `evt-20261205-mission-ci-final-001`.
 
-The `a52d85a` and `ce3e40d` web failures are real failures of agent-written
-tests, not expected ones. The cause supported by the green `c8c0d10` run is a
+Runs 47 to 49 web failures are real failures of agent-written tests, not
+expected ones. The cause supported by the green web job in run 50 is a
 missing `@/` path alias in `apps/web/vitest.config.ts`; the step log was not
 read, so this is inferred from which change turned the job green.
 
-Commits after `e0e71ef` are not verified on all three jobs. `66acb8e` and
-`edc9011` were not checked on all jobs; `701d6af`, `0670c58`, `a52d85a`,
-`ce3e40d` and `c8c0d10` are partial as shown above; the commit that writes
-this file is unverified when written.
+Runs 47 to 50 memory failures: probable cause, inferred and not read from the
+log, is the MEM-004 stale application HEAD check. Those commits followed
+application changes while this file still named `4a5bbbd`; `650da85` updated
+the line and run 51 passed. Same pattern as runs 34 and 35. Earlier records
+said these memory jobs were "not observed"; corrected in
+`evt-20261206-i18n-002-ci-verified`.
+
+The commit that writes this file is unverified when written.
 
 ## Tasks
 
@@ -174,17 +186,24 @@ Append corrections here; do not delete earlier ones.
   `evt-20261206-i18n-002-progress` blamed the first web failure on a test
   selector; that was not the whole cause, corrected in
   `evt-20261206-i18n-002-completed`.
+- 2026-12-06: this file, written in `650da85`, said the app and memory jobs
+  were not observed on any I18N-002 commit and that only one job was visible
+  per commit. The run pages for runs 41 to 51 show every job. The memory job
+  failed on `a52d85a`, `ce3e40d`, `2220b95` and `c8c0d10`; the app job passed
+  on all of them; run 51 on `650da85` passed all three. `701d6af` and
+  `0670c58` were listed as partial; both passed all three jobs (runs 43, 44).
+  The completion event's "eight new keys" is wrong; there are nine. Corrected
+  in `evt-20261206-i18n-002-ci-verified`.
 
 ## Verification limits
 
 - Job logs require sign-in and were not read. Job-level pass/fail comes from
   run pages and commit checks pages, which name the commit; step-level output
   was not read. Run 40 is user-confirmed, not agent-read.
-- Commit checks pages read without sign-in show only one job per commit in
-  this session (web for `701d6af`, `a52d85a`, `ce3e40d` and `c8c0d10`; memory
-  for `0670c58`); the other jobs were not visible and are not claimed.
-- The updated `packages/contracts/test/locales.test.js` runs only in the app
-  job, which has not been observed for any I18N-002 commit.
+- On failed runs 47 to 50, a job is counted as passed because the run page
+  shows no error annotation for it, not from a per-job status badge.
+- Commit checks pages read without sign-in show only one job per commit; run
+  pages (`/actions/runs/<id>`) show all three. Use run pages.
 - AUDIT-001 is static code reading. No browser, device, LiveKit, real database
   server, real S3 bucket or deployment test has been recorded in any session.
   The I18N-002 passphrase form and Persian RTL layout were checked only in
@@ -233,9 +252,8 @@ Append corrections here; do not delete earlier ones.
 
 The authoritative list is the "Exact next action" section of
 `ai-memory/tasks.md`. In short: the user records the HOT-001 verdict; confirm
-the app job on `c8c0d10` and the memory job on the I18N-002 records commit;
-then the unblocked lead track (REC-002, ADM-AI-001 verification, TEST-001,
-CI-MAINT-001); and the user decides D-D, PRIV-001, RT-001, OPEN-001 and the
-three I18N-002 questions.
+the commit that wrote this file on its run page; then the unblocked lead track
+(REC-002, ADM-AI-001 verification, TEST-001, CI-MAINT-001); and the user
+decides D-D, PRIV-001, RT-001, OPEN-001 and the three I18N-002 questions.
 Standing rule for every session: confirm the CI run of the latest commit on its
 own run page before trusting this file.
